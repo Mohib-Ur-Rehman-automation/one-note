@@ -33,7 +33,7 @@ Written 26 December 2026.
 
 `house/lines.js` does it, not the AI. It checks the stranger's line against the real house, then against what the AI did.
 
-- "Acted on" means the AI made a choice that fits the line before it could see for itself, it was not doubting that stick at the time, and none of its own sticks said the same thing.
+- "Acted on" means the AI made a choice that fits the line before it could see for itself, it was not doubting that stick at the time, and none of its own sticks sent it to that room. If one did, its own stated reason decides.
 - If a line says nothing that can be checked ("Trust me"), the verdict is `unclear`. The brief did not have this one.
 
 ## Known limits
