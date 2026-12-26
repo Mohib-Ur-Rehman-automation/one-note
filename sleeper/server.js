@@ -27,7 +27,8 @@ http.createServer(async (req, res) => {
   if (busy) return res.writeHead(409).end('already awake\n');
   busy = true;
   // The answer is a line for each thing that happens. The open line also keeps this Sprite awake.
-  const say = (thing) => { console.log(JSON.stringify(thing)); res.write(`${JSON.stringify(thing)}\n`); };
+  // Never print these here: Fly keeps a service's printed log outside the disk, so the wipe can't reach it.
+  const say = (thing) => res.write(`${JSON.stringify(thing)}\n`);
   try {
     let text = '';
     for await (const part of req) text += part;
@@ -40,7 +41,7 @@ http.createServer(async (req, res) => {
     await rest(200);
     wipe();
   } catch (e) {
-    console.error(e);
+    console.error(e.message);
     if (!res.headersSent) res.writeHead(500);
     res.end(`${JSON.stringify({ problem: e.message })}\n`);
     if (countFiles(MEMORY) > 0) wipe();
