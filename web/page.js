@@ -192,6 +192,7 @@ async function loadHome() {
   const r = await fetch('/api/home');
   if (!r.ok) throw new Error('home');
   home = await r.json();
+  $('test').hidden = !home.test;
   drawNote();
   drawMap();
   drawHistory();

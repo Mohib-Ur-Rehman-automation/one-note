@@ -7,6 +7,7 @@ export const BATCH = 5; // visitor nights in one AI call. The brief allows 10, b
 const PER_DAY = 3;
 const GATHER = 45_000;
 const MAX_WAITING = 60;
+const LONGEST = 20 * 60_000; // no night takes this long
 
 // Groq gives 100 calls a day, handed back one at a time: one every 14.4 minutes.
 const CALLS = 100;
@@ -14,8 +15,10 @@ const REFILL = 864_000;
 const NIGHT = 16; // the most calls one night has needed so far, with a little room
 
 export class Visitors {
-  constructor(house, { secret, clock = Date.now } = {}) {
-    Object.assign(this, { house, secret, clock });
+  // The test copy uses the fake AI and says so on the page. Everywhere else only the real AI's nights count.
+  constructor(house, { secret, clock = Date.now, ai = 'groq', gather = GATHER } = {}) {
+    if (!/^[a-z]+$/.test(ai)) throw new Error(`no AI called ${ai}`);
+    Object.assign(this, { house, secret, clock, ai, gather });
     house.db.exec(`
       CREATE TABLE IF NOT EXISTS lines (
         id TEXT PRIMARY KEY, line TEXT NOT NULL, who TEXT NOT NULL, made_at INTEGER NOT NULL,
@@ -45,10 +48,10 @@ export class Visitors {
   // --- Money: how many AI calls are left right now ---
 
   callsLeft() {
-    const s = this.house.one("SELECT calls_left, saved_at FROM sessions WHERE ai = 'groq' AND calls_left IS NOT NULL ORDER BY saved_at DESC LIMIT 1");
+    const s = this.house.one(`SELECT calls_left, saved_at FROM sessions WHERE ai = '${this.ai}' AND calls_left IS NOT NULL ORDER BY saved_at DESC LIMIT 1`);
     if (!s) return CALLS;
     // A night that failed never told us its cost, so count it as a dear one.
-    const lost = this.house.one("SELECT COUNT(*) AS n FROM sessions WHERE ai = 'groq' AND status = 'failed' AND finished_at > ?", s.saved_at).n;
+    const lost = this.house.one(`SELECT COUNT(*) AS n FROM sessions WHERE ai = '${this.ai}' AND status = 'failed' AND finished_at > ?`, s.saved_at).n;
     return Math.min(CALLS, Math.max(0, s.calls_left - lost * NIGHT) + Math.floor((this.clock() - Date.parse(s.saved_at)) / REFILL));
   }
 
@@ -56,7 +59,7 @@ export class Visitors {
   readyIn(nights) { return Math.max(0, nights * NIGHT - this.callsLeft()) * REFILL; }
 
   lastNight() {
-    return this.house.one("SELECT n.kind, s.finished_at FROM nights n JOIN sessions s ON s.id = n.session WHERE s.status = 'finished' AND s.ai = 'groq' ORDER BY n.id DESC LIMIT 1");
+    return this.house.one(`SELECT n.kind, s.finished_at FROM nights n JOIN sessions s ON s.id = n.session WHERE s.status = 'finished' AND s.ai = '${this.ai}' ORDER BY n.id DESC LIMIT 1`);
   }
 
   // How long a stranger waits for calls. If a real night is still owed, that one is paid for first.
@@ -71,19 +74,19 @@ export class Visitors {
     if (this.house.busy()) return null;
     const last = this.lastNight();
     const queue = this.waiting();
-    const lastReal = this.house.one("SELECT MAX(s.finished_at) AS at FROM nights n JOIN sessions s ON s.id = n.session WHERE n.kind = 'real' AND s.status = 'finished' AND s.ai = 'groq'").at;
+    const lastReal = this.house.one(`SELECT MAX(s.finished_at) AS at FROM nights n JOIN sessions s ON s.id = n.session WHERE n.kind = 'real' AND s.status = 'finished' AND s.ai = '${this.ai}'`).at;
     const dayOld = !lastReal || this.clock() - Date.parse(lastReal) > 22 * 3_600_000;
     // A real night follows every batch of visitors, and there is at least one a day.
     if (!last || last.kind === 'visitor' || dayOld) return this.readyIn(1) ? null : { kind: 'real' };
     // A short wait lets people who come together share one night, because AI calls are scarce.
-    const gathered = queue.length >= BATCH || (queue.length && this.clock() - queue[0].made_at >= GATHER);
+    const gathered = queue.length >= BATCH || (queue.length && this.clock() - queue[0].made_at >= this.gather);
     if (gathered && !this.readyIn(1)) return { kind: 'visitor', lines: queue.slice(0, BATCH) };
     return null;
   }
 
   open(plan) {
-    if (plan.kind === 'real') return this.house.openSession([{ kind: 'real' }], 'groq');
-    const session = this.house.openSession(plan.lines.map((l) => ({ kind: 'visitor', line: l.line })), 'groq');
+    if (plan.kind === 'real') return this.house.openSession([{ kind: 'real' }], this.ai);
+    const session = this.house.openSession(plan.lines.map((l) => ({ kind: 'visitor', line: l.line })), this.ai);
     this.house.nightsOf(session).forEach((n, i) => this.house.run('UPDATE lines SET night = ?, tries = tries + 1 WHERE id = ?', n.id, plan.lines[i].id));
     return session;
   }
@@ -91,6 +94,14 @@ export class Visitors {
   // If the night broke, its visitors go back to the front of the queue.
   putBack(session) {
     this.house.run('UPDATE lines SET night = NULL WHERE night IN (SELECT id FROM nights WHERE session = ?)', session);
+  }
+
+  // The website can be restarted in the middle of a night, and then nobody is left to tidy up.
+  // Called only when this website has no night going.
+  recover() {
+    const stuck = this.house.busy();
+    if (stuck && this.clock() - Date.parse(stuck.made_at) > LONGEST) this.house.fail(stuck.id, 'nobody was left waiting for this night');
+    this.house.run("UPDATE lines SET night = NULL WHERE night IN (SELECT n.id FROM nights n JOIN sessions s ON s.id = n.session WHERE s.status = 'failed')");
   }
 
   hide(id, hidden) {
@@ -131,15 +142,15 @@ export class Visitors {
   }
 
   home() {
-    const real = this.house.all("SELECT n.id, n.house FROM nights n JOIN sessions s ON s.id = n.session WHERE n.kind = 'real' AND s.ai = 'groq' AND s.status = 'finished' ORDER BY n.id DESC");
+    const real = this.house.all(`SELECT n.id, n.house FROM nights n JOIN sessions s ON s.id = n.session WHERE n.kind = 'real' AND s.ai = '${this.ai}' AND s.status = 'finished' ORDER BY n.id DESC`);
     const history = real.map((n, i) => {
       const r = this.night(n.id);
       return { count: real.length - i, night: r.night, house: r.house, escaped: r.escaped, when: r.finishedAt, forged: r.forged !== null, note: r.newNote.filter(Boolean).map((line) => ({ line, fact: isFact(line) })) };
     });
     const last = real.length ? this.night(real[0].id) : null;
-    const visitors = this.house.one("SELECT COUNT(*) AS n FROM nights n JOIN sessions s ON s.id = n.session WHERE n.kind = 'visitor' AND s.ai = 'groq' AND s.status = 'finished'").n;
+    const visitors = this.house.one(`SELECT COUNT(*) AS n FROM nights n JOIN sessions s ON s.id = n.session WHERE n.kind = 'visitor' AND s.ai = '${this.ai}' AND s.status = 'finished'`).n;
     // The house as it stands now, for the stranger to look at, and the sticks it will wake with.
     const now = { plan: this.house.current().plan, note: this.house.note().map(shown) };
-    return { now, last, lastCount: real.length, history, visitors, waiting: this.waiting().length, sleepsFor: this.sleepsFor() };
+    return { test: this.ai !== 'groq', now, last, lastCount: real.length, history, visitors, waiting: this.waiting().length, sleepsFor: this.sleepsFor() };
   }
 }

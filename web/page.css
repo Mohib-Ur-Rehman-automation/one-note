@@ -62,3 +62,6 @@ footer{padding-block:60px 70px;display:grid;gap:10px}footer p{max-width:70ch}#pr
   .log li.n{grid-template-columns:1fr}.log q{font-size:26px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.testing{margin:0;padding:10px 16px;text-align:center;background:#ffb454;color:#1a1206}
+.testing[hidden]{display:none}

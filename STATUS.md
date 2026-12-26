@@ -15,6 +15,8 @@ Written 26 December 2026.
 ## What was really tested
 
 - The unit tests: `node --test`.
+- A flood on a test copy with the fake AI (`node tools/copy.js`, then `node tools/stress.js`): 300 people adding lines at once, 4,300 page reads, broken requests, people hanging up halfway. Every stranger who got a ticket got a night.
+- Lines with code in them, very wide letters and other alphabets, in a real browser on the test copy. Nothing ran and nothing spilled out.
 - Real nights with the real AI on the two real Sprites. One of them escaped using the note from the night before.
 - Strangers' nights with the real AI. **These lines were typed by the builder as a test, not by real strangers.**
 - The page on a 1280 wide and a 390 wide screen, in a headless Chrome.
@@ -22,7 +24,8 @@ Written 26 December 2026.
 ## What was not tested
 
 - Real phones, and any browser other than Chrome.
-- Many people at once.
+- Many people at once on the real Sprites, with the real AI.
+- The limit of 3 lines a person, on the public address. It trusts the address header Fly sends, and that has not been seen yet.
 - How the sound sounds. The button turns on and off, but nobody has judged it by ear.
 
 ## What is faked

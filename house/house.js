@@ -10,10 +10,10 @@ export const OWN = 4; // sticks it cuts itself each night. A stranger may add on
 export const LINE_LENGTH = 60;
 const LETTERS = 'ABCDEFGHIJ';
 
-// One tidy line of plain text: no line breaks, no hidden characters, cut to length.
+// One tidy line of plain text: no line breaks, no hidden characters, no towers of accents, cut to length.
 export const tidy = (text, max = LINE_LENGTH) =>
   typeof text === 'string'
-    ? [...text.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, max).join('').trim()
+    ? [...text.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]+/gu, ' ').replace(/(\p{M}{2})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()].slice(0, max).join('').trim()
     : '';
 
 const four = (lines) => Array.from({ length: OWN }, (_, i) => tidy(lines[i]));

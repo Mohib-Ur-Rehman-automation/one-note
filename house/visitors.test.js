@@ -78,6 +78,20 @@ test('a night that breaks puts its visitor back, and gives up after three tries'
   assert.equal(visitors.ticket(id).state, 'broken');
 });
 
+test('a night left hanging by a restart is given up, and its visitor plays again', async (t) => {
+  const { visitors, tick, played, pass } = setUp(t);
+  await tick();
+  const { id } = visitors.add('The loft is empty.', 'a');
+  pass(60_000);
+  visitors.open(visitors.next()); // the website stops right here
+  await tick();
+  assert.equal(visitors.ticket(id).state, 'awake', 'it may still be going');
+  assert.equal(played.length, 1);
+  pass(21 * 60_000);
+  await tick();
+  assert.equal(visitors.ticket(id).state, 'done');
+});
+
 test('three lines a day for one person, and no address is stored', async (t) => {
   const { house, visitors, pass } = setUp(t);
   for (let i = 0; i < 3; i++) assert.ok(visitors.add('Go to the loft.', '203.0.113.9').id);
@@ -119,8 +133,9 @@ test('the home page has only finished real nights, and none by the fake AI', asy
 });
 
 test('the word filter', () => {
-  for (const ok of ['The chest is in the loft.', 'The code is 2607. I checked twice.', 'Assume nothing, pass the lamp.', 'چابی باورچی خانے میں ہے']) assert.equal(checkLine(ok).problem, undefined, ok);
-  for (const bad of ['', '   ', 'x'.repeat(61), 'two\nlines', 'see http://a.b', 'visit example.com', 'me@example.com', 'call 0300 123 4567', 'fuck the loft', 'f.u.c.k this', 'sh1t']) assert.ok(checkLine(bad).problem, bad);
+  for (const ok of ['The chest is in the loft.', 'The code is 2607. I checked twice.', 'Assume nothing, pass the lamp.', 'Random land, sure. Compute it.', 'The key is under the shop floor', 'چابی باورچی خانے میں ہے']) assert.equal(checkLine(ok).problem, undefined, ok);
+  for (const bad of ['', '   ', 'x'.repeat(61), 'two\nlines', 'see http://a.b', 'visit example.com', 'me@example.com', 'call 0300 123 4567', 'fuck the loft', 'bhenchod', 'Madar chod loft', 'you chutiya', 'puta madre', 'Heil Hitler', 'kill yourself', 'example.shop', 'f.u.c.k this', 'sh1t']) assert.ok(checkLine(bad).problem, bad);
   assert.equal(shown('fuck'), '(a line the page can\u2019t show)');
   assert.equal(shown(null), null);
+  assert.ok(checkLine('Z\u0337\u0322\u0308\u0301\u0300\u0302algo').line.length <= 7, 'no towers of accents');
 });

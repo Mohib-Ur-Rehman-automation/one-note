@@ -11,6 +11,7 @@ export function makeKeeper(house, visitors, { address, secret, play = wake, hold
     running = true;
     let played = false;
     try {
+      visitors.recover();
       for (let plan; (plan = visitors.next());) {
         // Without this the House could fall asleep while the AI makes it wait.
         await hold('--for', '30m');

@@ -4,14 +4,30 @@ import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from 'o
 import { LINE_LENGTH, tidy } from './house.js';
 
 const matcher = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers });
-const LINK = /(https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|app|dev|co|pk|uk|ru|xyz|me|gg|ly|link|site|info)\b|\S@\S)/i;
+const LINK = /(https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|app|dev|co|pk|uk|ru|xyz|me|gg|ly|link|site|info|shop|online|store|club|live|tv|cc|ai|tk|biz|de|fr|eu|us|tech|cloud|page|space|fun)\b|\bdot com\b|\S@\S)/i;
 const LONG_NUMBER = /(\d[\s().-]?){7,}/; // a phone or card number, not a 4-digit code
+
+// The obscenity package only knows English. These are the commonest insults in a few other languages,
+// written in Latin letters, and a few things nobody should read on a stranger's stick.
+const MORE = new RegExp(`(?<!\\p{L})(${[
+  '(bh?eh?a?i?n|madh?a?e?r)[\\s-]?ch?h?o+d\\p{L}*', 'chu+t[iy]+y?a\\p{L}*', 'ga+ndu+', 'bh?o+sdi\\p{L}*', 'randi', 'l[ao]u?[wv]?da', 'lund', 'haramza+d\\p{L}*', 'harami', 'kanjar\\p{L}*',
+  'put[ao]s?', 'mierda', 'pendej[ao]s?', 'cabr[oó]n\\p{L}*', 'putain', 'salope', 'connard', 'merde', 'schei(ss|ß)e?', 'arschloch', 'fotze', 'hure',
+  'hitler', 'nazis?', 'kys', '(kill|hang|shoot) (yo)?ur ?self', 'go die',
+].join('|')})(?!\\p{L})`, 'iu');
 
 // Also catches words spelled out with dots or spaces between single letters.
 const joined = (text) => text.replace(/(?<=\b\w)[\W_]+(?=\w\b)/g, '');
-const rude = (text) => matcher.hasMatch(text) || matcher.hasMatch(joined(text));
+const rude = (text) => [text, joined(text)].some((t) => matcher.hasMatch(t) || MORE.test(t));
 
-export const isClean = (text) => !rude(text) && !LINK.test(text) && !LONG_NUMBER.test(text);
+const known = new Map(); // the page shows the same lines again and again, so each is read once
+const look = (text) => !rude(text) && !LINK.test(text) && !LONG_NUMBER.test(text);
+export function isClean(text) {
+  if (!known.has(text)) {
+    if (known.size > 5000) known.clear();
+    known.set(text, look(text));
+  }
+  return known.get(text);
+}
 
 // Checks a stranger's line. Gives { line } or { problem } in plain words.
 export function checkLine(raw) {

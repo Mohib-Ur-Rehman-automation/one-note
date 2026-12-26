@@ -1,6 +1,7 @@
 // The website. The only part of One Note that visitors ever touch.
 import http from 'node:http';
 import { readFileSync, existsSync, statSync, createReadStream } from 'node:fs';
+import { pipeline } from 'node:stream';
 import { extname, join, normalize } from 'node:path';
 import * as files from './files.js';
 import { openHouse, readSecret, SLEEPER } from './setup.js';
@@ -19,10 +20,19 @@ const SAFE = {
 
 const house = openHouse();
 const secret = readSecret();
-const visitors = new Visitors(house, { secret });
+const visitors = new Visitors(house, { secret, ...(process.env.ONE_NOTE_TEST === '1' && { ai: 'fake', gather: 2000 }) });
 const tick = makeKeeper(house, visitors, { address: SLEEPER, secret });
 const play = () => tick().catch((e) => console.error(`keeper: ${e.message}`));
-const keeperKey = existsSync('/home/sprite/secret/keeper') ? readFileSync('/home/sprite/secret/keeper', 'utf8').trim() : null;
+const KEEPER = process.env.KEEPER_FILE ?? '/home/sprite/secret/keeper';
+const keeperKey = existsSync(KEEPER) ? readFileSync(KEEPER, 'utf8').trim() : null;
+
+// Everyone asks for the same thing, so it is worked out once a second at most.
+let kept = { at: 0 };
+let sawHeaders = false;
+function home() {
+  if (Date.now() - kept.at > 1000) kept = { at: Date.now(), body: visitors.home() };
+  return kept.body;
+}
 
 async function bytes(req, limit) {
   const parts = [];
@@ -54,11 +64,11 @@ function sendFile(req, res, name) {
     const to = Math.min(range[2] ? Number(range[2]) : size - 1, size - 1);
     if (from > to) { res.writeHead(416, { 'content-range': `bytes */${size}` }).end(); return true; }
     res.writeHead(206, { ...head, 'content-range': `bytes ${from}-${to}/${size}`, 'content-length': to - from + 1 });
-    createReadStream(path, { start: from, end: to }).pipe(res);
+    pipeline(createReadStream(path, { start: from, end: to }), res, () => {});
     return true;
   }
   res.writeHead(200, { ...head, 'content-length': size });
-  createReadStream(path).pipe(res);
+  pipeline(createReadStream(path), res, () => {});
   return true;
 }
 
@@ -76,7 +86,7 @@ http.createServer(async (req, res) => {
       if (get && pathname === '/') return res.writeHead(200, { 'content-type': TYPES['.html'] }).end(files.page());
     }
 
-    if (get && pathname === '/api/home') return json(200, visitors.home());
+    if (get && pathname === '/api/home') return json(200, home());
     const ticket = /^\/api\/line\/([\w-]{12})$/.exec(pathname);
     if (get && ticket) {
       const t = visitors.ticket(ticket[1]);
@@ -86,6 +96,8 @@ http.createServer(async (req, res) => {
     if (req.method === 'POST' && pathname === '/api/line') {
       const { line } = JSON.parse(await bytes(req, 2000));
       const address = String(req.headers['fly-client-ip'] ?? req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',')[0].trim();
+      // Names only, never what is in them: this shows which header Fly really uses for the visitor's address.
+      if (!sawHeaders) { sawHeaders = true; console.log(`first line came with headers: ${Object.keys(req.headers).join(' ')}`); }
       const answer = visitors.add(line, address);
       if (answer.id) play();
       return json(answer.problem ? 400 : 200, answer);
@@ -96,6 +108,7 @@ http.createServer(async (req, res) => {
       if (req.method === 'POST') {
         const form = new URLSearchParams((await bytes(req, 2000)).toString());
         visitors.hide(form.get('id'), form.get('hide') === '1');
+        kept.at = 0;
         return res.writeHead(303, { location: pathname }).end();
       }
       return res.writeHead(200, { ...SAFE, 'content-type': TYPES['.html'], 'cache-control': 'no-store' }).end(keeperPage(keeper[1]));
