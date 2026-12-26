@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One Note</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An agent that loses its whole memory every night, except five sticks of wood. You can cut one of them.">
+<link rel="preload" href="/FiveSticks.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/page.css">
+</head>
+<body>
+<header class="w hero">
+  <div class="words">
+    <h1 id="title" aria-label="One Note"></h1>
+    <p>An agent that loses its whole memory every night, except five sticks of wood.</p>
+    <p class="dim">You can cut one of them. It will never know which one isn’t its own.</p>
+    <button class="go" id="go" type="button">Add your line</button>
+  </div>
+  <figure>
+    <canvas id="globe" width="1200" height="1350" role="img" aria-label="A snow globe holding a turf house cut open, with six rooms and a glowing lantern doll that walks between them"></canvas>
+    <figcaption>
+      <div class="bar"><span id="which">The house</span><span id="light" class="dim"></span></div>
+      <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+      <p id="say">&nbsp;</p>
+      <p id="why" class="dim">&nbsp;</p>
+      <div class="keys"><button id="again" type="button" hidden>Watch last night</button><button id="sound" type="button" aria-pressed="false">Sound is off</button></div>
+    </figcaption>
+  </figure>
+</header>
+
+<main>
+<section class="w yours" id="yours" hidden aria-live="polite">
+  <h2 id="yourTitle">Your night</h2>
+  <p class="dim" id="yourState"></p>
+  <ol class="sticks" id="yourSticks" hidden></ol>
+  <div id="result" hidden>
+    <h3 id="verdict"></h3>
+    <p id="verdictText"></p>
+    <p id="intoReal" class="warm" hidden></p>
+    <h3 class="small" id="stickTitle">It cut this stick for you</h3>
+    <div class="stick one" id="yourStick"></div>
+    <p class="dim" id="yourFiles"></p>
+    <div class="keys"><button id="share" type="button" class="main">Copy the link to this night</button><button id="watch" type="button">Watch it again</button><span id="shared" role="status"></span></div>
+  </div>
+</section>
+
+<section class="w note" id="note">
+  <h2>Tonight’s note</h2>
+  <p class="dim">It cut four sticks itself. The fifth is yours to cut, true or false.</p>
+  <ol class="sticks" id="sticks"></ol>
+  <form id="form">
+    <label for="line">Your line</label>
+    <div class="row"><input id="line" name="line" maxlength="60" autocomplete="off" placeholder="Something it might believe" required><button class="go" id="cut">Cut it</button></div>
+    <p class="dim" id="left">60 letters left</p>
+    <p id="problem" class="warm" role="alert"></p>
+    <p class="dim">You can see the whole house in the globe, and it can’t. Lie to it, or help it get out.</p>
+  </form>
+</section>
+
+<section class="w log">
+  <h2>What it teaches itself</h2>
+  <p class="dim">The house changes when it escapes, so its facts go stale. Only habits carry over. Nobody writes these for it. Every line here is real, from a real night.</p>
+  <ol id="history"></ol>
+</section>
+
+<section class="w you">
+  <h2>It leaves you a line too</h2>
+  <p class="dim">Before its light goes out, it cuts one stick for whoever lied to it or helped it. By morning it won’t know you were here. You keep the stick.</p>
+</section>
+</main>
+
+<footer class="w dim">
+  <p id="proof"></p>
+  <p>The agent runs on its own small computer. After every night that computer is put back to a clean copy, and when it wakes it counts the files it can remember.</p>
+</footer>
+<script src="/globe/globe.js"></script>
+<script src="/page.js" type="module"></script>
+</body>
+</html>

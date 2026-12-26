@@ -82,7 +82,7 @@ export function makeGroqBrain({ address, model = 'openai/gpt-oss-120b', effort =
         try { return JSON.parse(answer.choices[0].message.content); } catch { /* ask again below */ }
       } else if (r.status === 429) {
         const seconds = Math.ceil(Number(r.headers.get('retry-after') ?? 20)) || 20;
-        if (seconds > 300) throw new HouseSleeps(`the AI is used up for today, back in ${seconds} seconds`);
+        if (seconds > 150) throw new HouseSleeps(`the AI is used up for today, back in ${seconds} seconds`);
         say({ waiting: seconds });
         await pause(seconds * 1000);
         continue;
