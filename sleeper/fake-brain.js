@@ -59,10 +59,10 @@ function choose(n) {
 }
 
 function write(n) {
-  if (n.escaped) return ['This note is from a test, not an AI.', 'I got out, so the house is new.', '', '', ''];
+  if (n.escaped) return ['This note is from a test, not an AI.', 'I got out, so the house is new.', '', ''];
   const b = believe(n);
   const code = b.first && b.second ? `The code is ${b.first}${b.second}.` : b.first ? `The code starts with ${b.first}.` : b.second ? `The code ends with ${b.second}.` : '';
-  return ['This note is from a test, not an AI.', b.chest ? `The chest is in the ${b.chest}.` : '', b.lamp ? `The lamp is in the ${b.lamp}.` : '', code, ''];
+  return ['This note is from a test, not an AI.', b.chest ? `The chest is in the ${b.chest}.` : '', b.lamp ? `The lamp is in the ${b.lamp}.` : '', code];
 }
 
 const each = (nights, f) => Object.fromEntries(nights.map((n) => [n.letter, f(n)]));

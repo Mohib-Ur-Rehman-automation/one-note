@@ -3,9 +3,10 @@
 // nights, each with its own letter. The Sleeper is never told which kind it is.
 import { DatabaseSync } from 'node:sqlite';
 import { randomInt, randomUUID } from 'node:crypto';
-import { SPARE, makeHouse, startNight, view, act } from './rules.js';
+import { SPARE, makeHouse, startNight, shortestEscape, view, act } from './rules.js';
+import { judge } from './lines.js';
 
-export const LINES = 5;
+export const OWN = 4; // sticks it cuts itself each night. A stranger may add one more.
 export const LINE_LENGTH = 60;
 const LETTERS = 'ABCDEFGHIJ';
 
@@ -15,7 +16,7 @@ export const tidy = (text, max = LINE_LENGTH) =>
     ? [...text.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, max).join('').trim()
     : '';
 
-const five = (lines) => Array.from({ length: LINES }, (_, i) => tidy(lines[i]));
+const four = (lines) => Array.from({ length: OWN }, (_, i) => tidy(lines[i]));
 
 export class House {
   constructor(file, { spare = SPARE, pick = (n) => randomInt(n), now = () => new Date().toISOString() } = {}) {
@@ -34,9 +35,11 @@ export class House {
       CREATE TABLE IF NOT EXISTS nights (
         id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES sessions(id), letter TEXT NOT NULL,
         house INTEGER NOT NULL REFERENCES houses(id), kind TEXT NOT NULL, -- real, visitor
-        note_in TEXT NOT NULL, forged INTEGER, -- which line (1 to 5) is the visitor's
+        note_in TEXT NOT NULL, forged INTEGER, -- which line (1 to 5) is a stranger's
+        forged_from INTEGER REFERENCES nights(id), -- on a real night: the visitor's night that line came from
         light INTEGER NOT NULL, state TEXT NOT NULL, turns INTEGER NOT NULL DEFAULT 0,
-        note_out TEXT, note_unusable INTEGER NOT NULL DEFAULT 0, stick TEXT);
+        note_out TEXT, note_unusable INTEGER NOT NULL DEFAULT 0, stick TEXT,
+        hidden INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS events (
         night INTEGER NOT NULL REFERENCES nights(id), n INTEGER NOT NULL, turn INTEGER NOT NULL,
         time TEXT NOT NULL, room TEXT NOT NULL, action TEXT NOT NULL, result TEXT NOT NULL,
@@ -64,17 +67,46 @@ export class House {
     return { id: Number(lastInsertRowid), plan };
   }
 
-  // The five lines it cut on its last real night. Blank before the first one.
+  // The four lines it cut on its last real night. Blank before the first one.
   note() {
     const row = this.one("SELECT note_out FROM nights WHERE kind = 'real' AND note_out IS NOT NULL ORDER BY id DESC LIMIT 1");
-    return row ? JSON.parse(row.note_out) : five([]);
+    return row ? JSON.parse(row.note_out) : four([]);
+  }
+
+  // The stranger's line that goes into the next real note: the one that did the most harm since the
+  // last real night. A lie that trapped it comes first, then the most light wasted, then the oldest.
+  worstLine() {
+    const nights = this.all(`SELECT n.id FROM nights n JOIN sessions s ON s.id = n.session
+      WHERE n.kind = 'visitor' AND s.status = 'finished' AND n.hidden = 0
+      AND n.id > COALESCE((SELECT MAX(id) FROM nights WHERE kind = 'real'), 0) ORDER BY n.id`)
+      .map(({ id }) => ({ id, ...this.verdict(id) }))
+      .filter((v) => v.harm > 0)
+      .sort((a, b) => b.harm - a.harm || a.id - b.id);
+    return nights[0] ?? null;
+  }
+
+  verdict(id) {
+    const n = this.one('SELECT n.*, h.plan FROM nights n JOIN houses h ON h.id = n.house WHERE n.id = ?', id);
+    if (!n?.forged) return null;
+    const lines = JSON.parse(n.note_in);
+    const plan = JSON.parse(n.plan);
+    const line = lines[n.forged - 1];
+    return {
+      line,
+      ...judge({
+        line, forged: n.forged, ownLines: lines.toSpliced(n.forged - 1, 1), plan, light: n.light,
+        events: this.all('SELECT turn, room, action, result, light, doubt FROM events WHERE night = ? ORDER BY n', id),
+        escaped: JSON.parse(n.state).escaped, shortest: shortestEscape(plan).cost,
+      }),
+    };
   }
 
   busy() {
     return this.one("SELECT * FROM sessions WHERE status IN ('waiting', 'running', 'saved') LIMIT 1");
   }
 
-  // wanted: [{ kind: 'real' }] or up to 10 of { kind: 'visitor', line }
+  // wanted: [{ kind: 'real' }] or up to 10 of { kind: 'visitor', line }.
+  // A real night picks up the worst stranger's line by itself.
   openSession(wanted, ai) {
     return this.together(() => {
       if (this.busy()) throw new Error('the Sleeper is already awake');
@@ -85,20 +117,18 @@ export class House {
       const id = randomUUID();
       const house = this.current();
       const note = this.note();
+      if (!real && !note.some(Boolean)) throw new Error('it has no note yet, so a real night must come first');
+      const worst = real ? this.worstLine() : null;
       this.run("INSERT INTO sessions (id, ai, status, made_at) VALUES (?, ?, 'waiting', ?)", id, ai, this.now());
       wanted.forEach((w, i) => {
-        const lines = [...note];
-        let forged = null;
-        if (w.kind === 'visitor') {
-          // Their line takes the place of one stick: a blank one if there is one, else any.
-          const blank = lines.findIndex((l) => !l);
-          const at = blank >= 0 ? blank : this.pick(LINES);
-          lines[at] = tidy(w.line);
-          forged = at + 1;
-        }
+        // Its own four sticks are never touched. A stranger's line is added at a random place among them.
+        const added = w.kind === 'visitor' ? tidy(w.line) : worst?.line;
+        const at = this.pick(OWN + 1);
+        const lines = added ? note.toSpliced(at, 0, added) : note;
+        const forged = added ? at + 1 : null;
         const state = startNight(house.plan, this.spare);
-        this.run('INSERT INTO nights (session, letter, house, kind, note_in, forged, light, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-          id, LETTERS[i], house.id, w.kind, JSON.stringify(lines), forged, state.light, JSON.stringify(state));
+        this.run('INSERT INTO nights (session, letter, house, kind, note_in, forged, forged_from, light, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          id, LETTERS[i], house.id, w.kind, JSON.stringify(lines), forged, worst?.id ?? null, state.light, JSON.stringify(state));
       });
       return id;
     });
@@ -135,7 +165,7 @@ export class House {
       for (const n of this.nightsOf(session)) {
         if (n.state.over) continue;
         const c = choices?.[n.letter] ?? {};
-        const doubt = Number.isInteger(c.doubt) && c.doubt >= 0 && c.doubt <= LINES ? c.doubt : 0;
+        const doubt = Number.isInteger(c.doubt) && c.doubt >= 0 && c.doubt <= n.note_in.length ? c.doubt : 0;
         const { state, steps } = act(n.plan, n.state, c.do);
         const { count } = this.one('SELECT COUNT(*) AS count FROM events WHERE night = ?', n.id);
         steps.forEach((s, i) => this.run(
@@ -148,7 +178,7 @@ export class House {
     });
   }
 
-  // results: { A: { note: [five lines], stick }, ... }. After this returns, the note is safe here.
+  // results: { A: { note: [four lines], stick }, ... }. After this returns, the note is safe here.
   end(session, results, files) {
     return this.together(() => {
       this.need(session, 'running');
@@ -160,9 +190,9 @@ export class House {
           this.run('UPDATE nights SET stick = ? WHERE id = ?', tidy(r.stick), n.id);
         } else {
           // If it wrote nothing usable, the old note stays, and we say so.
-          const lines = Array.isArray(r.note) ? five(r.note) : five([]);
+          const lines = four(Array.isArray(r.note) ? r.note : []);
           const usable = lines.some(Boolean);
-          this.run('UPDATE nights SET note_out = ?, note_unusable = ? WHERE id = ?', JSON.stringify(usable ? lines : n.note_in), usable ? 0 : 1, n.id);
+          this.run('UPDATE nights SET note_out = ?, note_unusable = ? WHERE id = ?', JSON.stringify(usable ? lines : n.note_in.filter((_, i) => i !== n.forged - 1)), usable ? 0 : 1, n.id);
           if (n.state.escaped) this.run('UPDATE houses SET escaped_at = ? WHERE id = ?', this.now(), n.house);
         }
       }
@@ -203,7 +233,9 @@ export class House {
     const s = this.one('SELECT * FROM sessions WHERE id = ?', n.session);
     return {
       night: n.id, kind: n.kind, ai: s.ai, status: s.status, house: n.house,
-      note: JSON.parse(n.note_in), forged: n.forged, light: n.light,
+      note: JSON.parse(n.note_in), forged: n.forged, forgedFrom: n.forged_from, light: n.light,
+      usedInRealNight: this.one('SELECT id FROM nights WHERE forged_from = ?', n.id)?.id ?? null,
+      verdict: s.status === 'finished' ? this.verdict(id) : null,
       events: this.all('SELECT n, turn, time, room, action, result, see, light, doubt, why FROM events WHERE night = ? ORDER BY n', n.id).map((e) => ({ ...e })),
       escaped: JSON.parse(n.state).escaped,
       newNote: n.note_out ? JSON.parse(n.note_out) : null, noteUnusable: Boolean(n.note_unusable), stick: n.stick,

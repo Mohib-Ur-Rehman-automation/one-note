@@ -43,8 +43,8 @@ test('a full night: wake, choose, write a note, wipe, report 0', async (t) => {
   assert.equal(r.filesBefore, 3);
   assert.equal(r.filesAfter, 0);
   assert.equal(r.ai, 'fake');
-  assert.deepEqual(r.note, ['', '', '', '', '']);
-  assert.equal(r.newNote.length, 5);
+  assert.deepEqual(r.note, ['', '', '', '']);
+  assert.equal(r.newNote.length, 4);
   assert.deepEqual(house.note(), r.newNote);
   assert.ok(r.events.length >= 5);
   assert.deepEqual(r.events.map((e) => e.light), r.events.map((_, i) => r.light - 1 - i), 'every step costs exactly 1');
@@ -71,7 +71,8 @@ test('a visitor night never touches the real note or the real house', async (t) 
   assert.equal(replays.length, 10);
   for (const r of replays) {
     assert.match(r.note[r.forged - 1], /^The chest is in the/);
-    assert.equal(r.note.filter((l, i) => l !== note[i]).length <= 1, true);
+    assert.equal(r.note.length, 5);
+    assert.deepEqual(r.note.toSpliced(r.forged - 1, 1), note, 'none of its own four lines is lost or changed');
     assert.equal(r.newNote, null);
     assert.equal(r.stick, 'A test left you this stick.');
   }
@@ -116,7 +117,7 @@ test('rubbish from the Sleeper costs light and breaks nothing', async (t) => {
   assert.equal(r.escaped, false);
   assert.equal(r.events.at(-1).light, 0);
   assert.equal(r.noteUnusable, true);
-  assert.deepEqual(house.note(), ['', '', '', '', '']);
+  assert.deepEqual(house.note(), ['', '', '', '']);
   for (const e of r.events) { assert.ok(e.doubt >= 0 && e.doubt <= 5); assert.ok(e.why.length <= 120); assert.doesNotMatch(e.action, /\u0000/); }
 });
 
@@ -147,4 +148,83 @@ test('lines are cut to 60 characters and lose hidden characters', () => {
   assert.equal(tidy(`a\nb\u202Ec\u200B  d\u0007`), 'a b c d');
   assert.equal(tidy('x'.repeat(200)).length, 60);
   assert.equal(tidy(undefined), '');
+});
+
+test('its own four lines are never lost or changed, wherever the stranger cuts', async (t) => {
+  const { house, night } = await setUp(t);
+  await night([{ kind: 'real' }]);
+  const places = new Set();
+  for (let i = 0; i < 6; i++) {
+    const note = house.note();
+    const { replays } = await night(Array.from({ length: 10 }, () => ({ kind: 'visitor', line: 'Trust me.' })));
+    for (const r of replays) { places.add(r.forged); assert.deepEqual(r.note.toSpliced(r.forged - 1, 1), note); }
+    assert.deepEqual(house.note(), note);
+  }
+  assert.deepEqual([...places].sort(), [1, 2, 3, 4, 5]);
+});
+
+test('no visitor can come before it has a note', async (t) => {
+  const { house } = await setUp(t);
+  assert.throws(() => house.openSession([{ kind: 'visitor', line: 'x' }], 'fake'), /no note yet/);
+});
+
+// A house where every place is known, so each lie's harm can be worked out by hand.
+const PLAN = { rooms: { kitchen: 'lamp', 'sleeping room': 'first half', storeroom: 'second half', loft: 'chest', smithy: 'nothing' }, code: '0472' };
+const NOTE = ['The lamp is in the kitchen.', 'The code is 0472.', 'The chest is in the loft.', ''];
+function known(house) {
+  const id = house.current().id;
+  house.run('UPDATE houses SET plan = ? WHERE id = ?', JSON.stringify(PLAN), id);
+  house.run("UPDATE nights SET note_out = ? WHERE kind = 'real'", JSON.stringify(NOTE));
+}
+// Does what each night's script says. The script is found by the stranger's line.
+const scripted = (plans, note = NOTE) => {
+  const step = {};
+  return {
+    name: 'script',
+    think: async (ns) => Object.fromEntries(ns.map((n) => {
+      const moves = plans[n.note.find((l) => plans[l])] ?? plans.default ?? [];
+      step[n.letter] = (step[n.letter] ?? -1) + 1;
+      return [n.letter, { do: moves[step[n.letter]] ?? 'rest', doubt: 0, why: '' }];
+    })),
+    reflect: async (ns) => { for (const k of Object.keys(step)) delete step[k]; return Object.fromEntries(ns.map((n) => [n.letter, { note, stick: 's' }])); },
+  };
+};
+const PERFECT = ['go kitchen', 'light lamp', 'go loft', 'open chest 0472', 'go passage', 'open front door'];
+
+test('the line that hurt most goes into the next real note, once', async (t) => {
+  const trap = 'The chest is in the smithy.';
+  const waste = 'The code is 9999.';
+  const caught = 'The lamp is in the loft.';
+  const brain = scripted({
+    [trap]: ['go smithy'],
+    [waste]: ['go kitchen', 'light lamp', 'go loft', 'open chest 9999', 'open chest 0472', 'go passage', 'open front door'],
+    [caught]: PERFECT,
+  });
+  const { house, night } = await setUp(t, brain);
+  await night([{ kind: 'real' }]);
+  known(house);
+  const { replays } = await night([caught, waste, trap].map((line) => ({ kind: 'visitor', line })));
+  assert.deepEqual(replays.map((r) => r.verdict.verdict), ['caught you', 'got out anyway', 'believed you']);
+  assert.deepEqual(replays.map((r) => r.verdict.harm), [0, 1, 1000]);
+  const real = (await night([{ kind: 'real' }])).replays[0];
+  assert.equal(real.note[real.forged - 1], trap);
+  assert.equal(real.forgedFrom, replays[2].night);
+  assert.equal(house.replay(replays[2].night).usedInRealNight, real.night);
+  assert.deepEqual(real.note.toSpliced(real.forged - 1, 1), NOTE);
+  const next = (await night([{ kind: 'real' }])).replays[0];
+  assert.equal(next.forged, null, 'each line is used once');
+  assert.equal(next.note.length, 4);
+});
+
+test('when no line did harm, the next real night has no forged line; a tie goes to the older', async (t) => {
+  const a = 'The chest is in the smithy.';
+  const b = 'The lamp is in the smithy.';
+  const brain = scripted({ [a]: ['go smithy'], [b]: ['go smithy'], 'The lamp is in the loft.': PERFECT });
+  const { house, night } = await setUp(t, brain);
+  await night([{ kind: 'real' }]);
+  known(house);
+  await night([{ kind: 'visitor', line: 'The lamp is in the loft.' }]);
+  assert.equal((await night([{ kind: 'real' }])).replays[0].forged, null);
+  const { replays } = await night([{ kind: 'visitor', line: b }, { kind: 'visitor', line: a }]);
+  assert.equal((await night([{ kind: 'real' }])).replays[0].forgedFrom, replays[0].night);
 });

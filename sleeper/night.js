@@ -22,7 +22,7 @@ export function makeDeskClient(address, secret) {
 }
 
 // brain.think(nights) gives { A: { do, doubt, why } }
-// brain.reflect(nights) gives { A: { note: [five lines], stick } }
+// brain.reflect(nights) gives { A: { note: [four lines], stick } }
 export async function liveOneNight({ session, desk, brain, memory, say = () => {} }) {
   if (countFiles(memory) !== 0) throw new Error('the memory folder is not empty');
   const file = (letter, name) => join(memory, letter, name);
