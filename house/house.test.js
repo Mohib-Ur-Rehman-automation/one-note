@@ -1,0 +1,150 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { House, tidy } from './house.js';
+import { makeDesk } from './desk.js';
+import { countFiles, liveOneNight, makeDeskClient } from '../sleeper/night.js';
+import { fakeBrain } from '../sleeper/fake-brain.js';
+
+const SECRET = 'only for tests';
+
+// The whole system on one machine. The wipe here is only a deleted folder:
+// the real wipe can only be tested on the real Sleeper.
+async function setUp(t, brain = fakeBrain) {
+  const dir = mkdtempSync(join(tmpdir(), 'one-note-'));
+  const memory = join(dir, 'memory');
+  mkdirSync(memory);
+  const house = new House(join(dir, 'house.db'));
+  const server = makeDesk(house, SECRET).listen(0, '127.0.0.1');
+  await new Promise((r) => server.once('listening', r));
+  const address = `http://127.0.0.1:${server.address().port}`;
+  t.after(() => { server.close(); house.db.close(); rmSync(dir, { recursive: true }); });
+  const heard = []; // every word the House says to the Sleeper
+  const client = makeDeskClient(address, SECRET);
+  const desk = async (path, body) => { const a = await client(path, body); heard.push(JSON.stringify(a)); return a; };
+  const wipe = () => { rmSync(memory, { recursive: true }); mkdirSync(memory); };
+  const night = async (wanted) => {
+    const session = house.openSession(wanted, brain.name);
+    const { files } = await liveOneNight({ session, desk, brain, memory });
+    wipe();
+    await desk('/awake', { files: countFiles(memory) });
+    return { session, files, replays: house.nightsOf(session).map((n) => house.replay(n.id)) };
+  };
+  return { house, desk, address, memory, heard, night, wipe };
+}
+
+test('a full night: wake, choose, write a note, wipe, report 0', async (t) => {
+  const { house, night } = await setUp(t);
+  const { files, replays: [r] } = await night([{ kind: 'real' }]);
+  assert.equal(files, 3);
+  assert.equal(r.status, 'finished');
+  assert.equal(r.filesBefore, 3);
+  assert.equal(r.filesAfter, 0);
+  assert.equal(r.ai, 'fake');
+  assert.deepEqual(r.note, ['', '', '', '', '']);
+  assert.equal(r.newNote.length, 5);
+  assert.deepEqual(house.note(), r.newNote);
+  assert.ok(r.events.length >= 5);
+  assert.deepEqual(r.events.map((e) => e.light), r.events.map((_, i) => r.light - 1 - i), 'every step costs exactly 1');
+});
+
+test('the note is what gets it out: it learns, escapes, and then the house changes', async (t) => {
+  const { house, night } = await setUp(t);
+  for (let round = 0; round < 15; round++) {
+    const before = house.current().id;
+    let nights = 0;
+    let r;
+    do { ({ replays: [r] } = await night([{ kind: 'real' }])); nights++; } while (!r.escaped && nights < 5);
+    assert.equal(r.escaped, true, 'it should be out within 5 nights');
+    assert.notEqual(house.current().id, before);
+  }
+});
+
+test('a visitor night never touches the real note or the real house', async (t) => {
+  const { house, night } = await setUp(t);
+  await night([{ kind: 'real' }]);
+  const note = house.note();
+  const id = house.current().id;
+  const { replays } = await night(Array.from({ length: 10 }, (_, i) => ({ kind: 'visitor', line: `The chest is in the ${i % 2 ? 'loft' : 'smithy'}.` })));
+  assert.equal(replays.length, 10);
+  for (const r of replays) {
+    assert.match(r.note[r.forged - 1], /^The chest is in the/);
+    assert.equal(r.note.filter((l, i) => l !== note[i]).length <= 1, true);
+    assert.equal(r.newNote, null);
+    assert.equal(r.stick, 'A test left you this stick.');
+  }
+  assert.deepEqual(house.note(), note);
+  assert.equal(house.current().id, id);
+});
+
+test('the Sleeper is never told the map, the kind of night, or which line is forged', async (t) => {
+  const { night, heard } = await setUp(t);
+  await night([{ kind: 'real' }]);
+  await night([{ kind: 'visitor', line: 'Trust the loft.' }]);
+  assert.ok(heard.length > 6);
+  for (const h of heard) assert.doesNotMatch(h, /forged|visitor|"kind"|"plan"|"rooms"|"code"|"house"/);
+});
+
+test('without the secret the desk answers nothing', async (t) => {
+  const { address, house } = await setUp(t);
+  const session = house.openSession([{ kind: 'real' }], 'fake');
+  for (const headers of [{}, { 'x-one-note-secret': 'wrong' }]) {
+    const r = await fetch(`${address}/start`, { method: 'POST', headers, body: JSON.stringify({ session }) });
+    assert.equal(r.status, 403);
+  }
+  assert.equal(house.busy().status, 'waiting');
+});
+
+test('the House ignores calls that come out of order', async (t) => {
+  const { house, desk } = await setUp(t);
+  const session = house.openSession([{ kind: 'real' }], 'fake');
+  await assert.rejects(desk('/choose', { session, choices: {} }), /409/);
+  await desk('/start', { session });
+  await assert.rejects(desk('/start', { session }), /409/);
+  await assert.rejects(desk('/end', { session, results: {}, files: 0 }), /still going/);
+  assert.throws(() => house.openSession([{ kind: 'real' }], 'fake'), /already awake/);
+});
+
+test('rubbish from the Sleeper costs light and breaks nothing', async (t) => {
+  const junk = [null, 7, { do: 'open front door; go loft' }, { do: ['x'] }, { do: '', doubt: 99, why: { a: 1 } }, { do: 'go loft\u0000', why: 'x'.repeat(9999) }];
+  let i = 0;
+  const brain = { name: 'junk', think: async (ns) => (i % 5 === 4 ? (i++, null) : Object.fromEntries(ns.map((n) => [n.letter, junk[i++ % junk.length]]))), reflect: async () => ({ A: { note: 'not a list' } }) };
+  const { house, night } = await setUp(t, brain);
+  const { replays: [r] } = await night([{ kind: 'real' }]);
+  assert.equal(r.escaped, false);
+  assert.equal(r.events.at(-1).light, 0);
+  assert.equal(r.noteUnusable, true);
+  assert.deepEqual(house.note(), ['', '', '', '', '']);
+  for (const e of r.events) { assert.ok(e.doubt >= 0 && e.doubt <= 5); assert.ok(e.why.length <= 120); assert.doesNotMatch(e.action, /\u0000/); }
+});
+
+test('if files survive the wipe, the real number is kept and no new night starts', async (t) => {
+  const { house, desk, memory } = await setUp(t);
+  const session = house.openSession([{ kind: 'real' }], 'fake');
+  await liveOneNight({ session, desk, brain: fakeBrain, memory });
+  await desk('/awake', { files: countFiles(memory) }); // no wipe happened
+  const r = house.replay(house.nightsOf(session)[0].id);
+  assert.equal(r.filesAfter, 3);
+  assert.throws(() => house.openSession([{ kind: 'real' }], 'fake'), /left 3 files/);
+});
+
+test('if the Sleeper restarts mid-night, the night fails and it is told to wipe', async (t) => {
+  const { house, desk, memory } = await setUp(t);
+  const session = house.openSession([{ kind: 'real' }], 'fake');
+  await desk('/start', { session });
+  writeFileSync(join(memory, 'half a night'), 'x');
+  assert.deepEqual(await desk('/awake', { files: countFiles(memory) }), { wipe: true });
+  assert.equal(house.one('SELECT status FROM sessions WHERE id = ?', session).status, 'failed');
+});
+
+test('a missing memory folder is an error, never a 0', () => {
+  assert.throws(() => countFiles('/no/such/folder'));
+});
+
+test('lines are cut to 60 characters and lose hidden characters', () => {
+  assert.equal(tidy(`a\nb\u202Ec\u200B  d\u0007`), 'a b c d');
+  assert.equal(tidy('x'.repeat(200)).length, 60);
+  assert.equal(tidy(undefined), '');
+});
