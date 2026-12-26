@@ -157,6 +157,17 @@ $('line').oninput = drawNote;
 $('line').onfocus = () => { if (home && $('which').textContent !== 'The house tonight') tonight(); };
 $('go').onclick = () => { $('note').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); $('line').focus({ preventScroll: true }); };
 
+const HOLDS = { chest: 'the locked chest', lamp: 'the big lamp', nothing: 'nothing useful' };
+function drawMap() {
+  const { rooms, code } = home.now.plan;
+  $('map').replaceChildren(...Object.entries(rooms).map(([room, thing]) => {
+    const d = el('div');
+    const what = HOLDS[thing] ?? (thing === 'first half' ? `the code starts ${code.slice(0, 2)}` : `the code ends ${code.slice(2)}`);
+    d.append(el('dt', room[0].toUpperCase() + room.slice(1)), el('dd', what));
+    return d;
+  }));
+}
+
 function drawHistory() {
   if (!home.history.length) {
     $('history').replaceChildren(el('li', 'Nothing yet. It has to live through its first night.', 'n'));
@@ -182,6 +193,7 @@ async function loadHome() {
   if (!r.ok) throw new Error('home');
   home = await r.json();
   drawNote();
+  drawMap();
   drawHistory();
   $('again').hidden = !home.last;
   $('proof').textContent = home.last ? `After its last night: ${filesLine(home.last)} It counted them itself.` : '';
@@ -276,7 +288,12 @@ await document.fonts.ready;
 const ticket = /^\/v\/([\w-]{12})$/.exec(location.pathname)?.[1];
 try {
   await loadHome();
-  if (ticket) { own = mine().includes(ticket); tonight(); follow(ticket, false); } else if (home.last) play(home.last, `Night ${home.lastCount}`); else tonight();
+  if (ticket) { own = mine().includes(ticket); tonight(); follow(ticket, false); } else if (home.last) {
+    await play(home.last, `Night ${home.lastCount}`);
+    const at = showing;
+    await pause(7000);
+    if (at === showing) tonight();
+  } else tonight();
 } catch {
   hud('The house', null, 1, 'The house isn’t answering. Try again in a minute.');
 }

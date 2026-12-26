@@ -5,6 +5,7 @@ import { isFact } from './lines.js';
 
 export const BATCH = 5; // visitor nights in one AI call. The brief allows 10, but Groq's free minute limit doesn't.
 const PER_DAY = 3;
+const GATHER = 45_000;
 const MAX_WAITING = 60;
 
 // Groq gives 100 calls a day, handed back one at a time: one every 14.4 minutes.
@@ -65,7 +66,9 @@ export class Visitors {
     // A real night follows every batch of visitors, and there is at least one a day.
     if (!last || last.kind === 'visitor' || dayOld) return this.readyIn(1) ? null : { kind: 'real' };
     // Visitors play only when their real night can be paid for too.
-    if (queue.length && !this.readyIn(2)) return { kind: 'visitor', lines: queue.slice(0, BATCH) };
+    // A short wait lets people who come together share one night, because AI calls are scarce.
+    const gathered = queue.length >= BATCH || (queue.length && this.clock() - queue[0].made_at >= GATHER);
+    if (gathered && !this.readyIn(2)) return { kind: 'visitor', lines: queue.slice(0, BATCH) };
     return null;
   }
 

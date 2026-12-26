@@ -24,7 +24,7 @@ h2{font-size:40px}h3{font-size:34px}h3.small{font-size:28px;margin-top:30px}
 .words p{font-size:18px;max-width:30em;margin-top:18px}.words .dim{font-size:16px}
 .words .go{margin-top:26px}
 figure{margin:0;justify-self:center;width:100%;max-width:600px}
-canvas{display:block;width:100%;height:auto;aspect-ratio:1200/1350}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1200/1350;mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#0000,#000 6%,#000 88%,#0000);mask-composite:intersect}
 figcaption{max-width:460px;margin:-6px auto 0;position:relative}
 .bar{display:flex;justify-content:space-between;gap:16px}
 .meter{height:3px;background:var(--line);margin:8px 0 12px}
@@ -44,6 +44,8 @@ form{display:grid;gap:8px;max-width:640px;margin-top:26px}
 input{min-height:52px;background:#0a141a;border:1px solid #35505a;border-radius:4px;padding:0 14px;font-size:18px}
 input::placeholder{color:#7d9298}
 #problem:empty{display:none}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 20px;margin:26px 0 0;max-width:940px}
+.map div{border-top:1px solid var(--line);padding-top:8px}.map dt{color:var(--dim)}.map dd{margin:0}
 .yours h3{margin-top:26px}.yours #result p{margin-top:10px;max-width:62ch}
 
 .log ol{list-style:none;margin:0;padding:0;max-width:940px}

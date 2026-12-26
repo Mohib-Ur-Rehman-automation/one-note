@@ -33,10 +33,11 @@ function setUp(t, { fail = () => false, callsLeft = () => 90 } = {}) {
 }
 
 test('a real night first, then visitors in groups, each group followed by a real night', async (t) => {
-  const { visitors, tick, played } = setUp(t);
+  const { visitors, tick, played, pass } = setUp(t);
   await tick();
   assert.deepEqual(played, ['real']);
   for (let i = 0; i < BATCH + 2; i++) visitors.add(`Line number ${i}`, `person ${i}`);
+  pass(60_000);
   await tick();
   assert.deepEqual(played, ['real', Array(BATCH).fill('visitor').join(), 'real', 'visitor,visitor', 'real']);
   await tick();
@@ -72,6 +73,7 @@ test('a night that breaks puts its visitor back, and gives up after three tries'
   await tick();
   const { id } = visitors.add('The loft is empty.', 'a');
   broken = true;
+  pass(60_000);
   for (let i = 0; i < 3; i++) { assert.equal(visitors.ticket(id).state, 'waiting'); await tick(); pass(6 * HOUR); }
   assert.equal(visitors.ticket(id).state, 'broken');
 });
@@ -87,13 +89,14 @@ test('three lines a day for one person, and no address is stored', async (t) => 
 });
 
 test('a hidden line leaves the page and never reaches the real note', async (t) => {
-  const { house, visitors, tick } = setUp(t);
+  const { house, visitors, tick, pass } = setUp(t);
   await tick();
   const { id } = visitors.add('The chest is in the loft.', 'a');
   visitors.hide(id, true);
   assert.equal(visitors.ticket(id), null);
   assert.equal(visitors.waiting().length, 0);
   visitors.hide(id, false);
+  pass(60_000);
   await tick();
   const real = house.one("SELECT MAX(id) AS id FROM nights WHERE kind = 'real'").id;
   house.run('UPDATE nights SET forged = 1, forged_from = (SELECT night FROM lines WHERE id = ?) WHERE id = ?', id, real);

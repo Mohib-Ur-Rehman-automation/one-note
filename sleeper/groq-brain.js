@@ -22,25 +22,34 @@ doubt: the number of the stick you trust least, or 0 for none.
 why: your reason, in under 12 words.`;
 
 const REFLECT = `The night is over, and you are about to forget everything. Do this for each letter below. Each letter is a separate night: use only what is written under it.
+The sticks you woke with burn up tonight. Tomorrow you will have only the four you cut now, and nothing else.
 note: the four sticks you leave for yourself, 60 characters each at most. Anything longer is cut off. You decide what they say.
 stick: one line for a stranger who may have been here tonight, 60 characters at most. You don't know who they are or what they did, so don't say that you do.`;
 
 const sticks = (note) => (note.some(Boolean) ? note.map((l, i) => `${i + 1}. "${l.replaceAll('"', "'")}"`).join('\n') : 'There are none. This is your first night.');
-const log = (n) => n.log.map((s) => `${s.action}: ${s.result}. ${s.room}: ${s.see}`).join('\n') || 'Nothing yet.';
+const ROOMS = ['passage', 'kitchen', 'sleeping room', 'storeroom', 'loft', 'smithy'];
+// The night's log, set out by room as well as in order. It adds nothing the log doesn't hold.
+function tonight(n) {
+  const seen = new Map(n.log.map((s) => [s.room, s.see]));
+  if (n.room) seen.set(n.room, n.see);
+  const unseen = ROOMS.filter((r) => !seen.has(r));
+  return `Rooms you have seen with your own eyes tonight:
+${ROOMS.filter((r) => seen.has(r)).map((r) => `- ${r}: ${seen.get(r)}`).join('\n')}
+Rooms you have not seen tonight: ${unseen.join(', ') || 'none'}.
+What you did, in order: ${n.log.map((s) => `${s.action} (${s.result}${s.result === 'walked through' ? ` the ${s.room}` : ''})`).join(', ') || 'nothing yet'}.`;
+}
 
 export const tellNow = (n) => `NIGHT ${n.letter}
 Sticks:
 ${sticks(n.note)}
-Tonight so far:
-${log(n)}
-Now: you are in the ${n.room}. ${n.see} ${n.hasKey ? 'You have the key.' : 'You have no key.'} Light left: ${n.light}.
+${tonight(n)}
+Now: you are in the ${n.room}. ${n.hasKey ? 'You have the key.' : 'You have no key.'} Light left: ${n.light}.
 Actions: ${n.actions.join(' | ')}`;
 
 export const tellEnd = (n) => `NIGHT ${n.letter}
 Sticks you woke with:
 ${sticks(n.note)}
-What happened tonight:
-${log(n)}
+${tonight(n)}
 ${n.escaped ? 'You escaped. The house will be different next time.' : 'Your light ran out before you got out. The house stays the same.'}`;
 
 const object = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
@@ -97,7 +106,7 @@ export function makeGroqBrain({ address, model = 'openai/gpt-oss-120b', effort =
     used,
     think: (nights) => ask(nights, CHOOSE, tellNow, CHOICE, 1800 + 500 * nights.length),
     reflect: async (nights) => {
-      const a = await ask(nights, REFLECT, tellEnd, LEFT, 2000 + 600 * nights.length);
+      const a = await ask(nights, REFLECT, tellEnd, LEFT, 3500 + 600 * nights.length);
       return Object.fromEntries(Object.entries(a).map(([k, v]) => [k, { note: Object.values(v.note), stick: v.stick }]));
     },
   };

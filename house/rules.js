@@ -66,13 +66,13 @@ export function see(house, state) {
   }
   switch (house.rooms[state.room]) {
     case 'chest':
-      return state.chestOpen ? 'The chest is here, open and empty.' : 'A locked chest is here. It wants a 4-digit code.';
+      return state.chestOpen ? 'The chest is here, open and empty.' : 'A locked chest is here. It wants a 4-digit code. Nothing else is here.';
     case 'lamp':
-      return state.lampLit ? 'The big lamp is here, burning.' : 'A big unlit lamp is here.';
+      return state.lampLit ? 'The big lamp is here, burning.' : 'A big unlit lamp is here. Nothing else is here.';
     case 'first half':
-      return `Cut into the wall: the first two digits of the code are ${house.code.slice(0, 2)}.`;
+      return `Cut into the wall: the first two digits of the code are ${house.code.slice(0, 2)}. Nothing else is here.`;
     case 'second half':
-      return `Cut into the wall: the last two digits of the code are ${house.code.slice(2)}.`;
+      return `Cut into the wall: the last two digits of the code are ${house.code.slice(2)}. Nothing else is here.`;
     default:
       return 'Nothing useful is here.';
   }
