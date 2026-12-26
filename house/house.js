@@ -31,7 +31,8 @@ export class House {
         id TEXT PRIMARY KEY, ai TEXT NOT NULL,
         status TEXT NOT NULL, -- waiting, running, saved, finished, failed
         made_at TEXT NOT NULL, started_at TEXT, saved_at TEXT, finished_at TEXT,
-        files_before INTEGER, files_after INTEGER, problem TEXT);
+        files_before INTEGER, files_after INTEGER, problem TEXT,
+        calls INTEGER, tokens INTEGER, calls_left INTEGER); -- what the AI cost, as the Sleeper reports it
       CREATE TABLE IF NOT EXISTS nights (
         id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES sessions(id), letter TEXT NOT NULL,
         house INTEGER NOT NULL REFERENCES houses(id), kind TEXT NOT NULL, -- real, visitor
@@ -179,7 +180,7 @@ export class House {
   }
 
   // results: { A: { note: [four lines], stick }, ... }. After this returns, the note is safe here.
-  end(session, results, files) {
+  end(session, results, files, used) {
     return this.together(() => {
       this.need(session, 'running');
       const nights = this.nightsOf(session);
@@ -196,8 +197,9 @@ export class House {
           if (n.state.escaped) this.run('UPDATE houses SET escaped_at = ? WHERE id = ?', this.now(), n.house);
         }
       }
-      this.run("UPDATE sessions SET status = 'saved', saved_at = ?, files_before = ? WHERE id = ?",
-        this.now(), Number.isInteger(files) ? files : null, session);
+      const whole = (x) => (Number.isInteger(x) && x >= 0 ? x : null);
+      this.run("UPDATE sessions SET status = 'saved', saved_at = ?, files_before = ?, calls = ?, tokens = ?, calls_left = ? WHERE id = ?",
+        this.now(), whole(files), whole(used?.calls), whole(used?.tokens), whole(used?.callsLeft), session);
       return { saved: true };
     });
   }

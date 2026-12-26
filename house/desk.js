@@ -1,6 +1,7 @@
 // The desk: the only door the Sleeper can knock on. It listens on its own port, apart from the website.
 import http from 'node:http';
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 const hash = (s) => createHash('sha256').update(String(s)).digest();
 export const sameSecret = (a, b) => Boolean(a && b) && timingSafeEqual(hash(a), hash(b));
@@ -19,8 +20,11 @@ export function makeDesk(house, secret) {
   const jobs = {
     '/start': (b) => house.start(b.session),
     '/choose': (b) => house.choose(b.session, b.choices),
-    '/end': (b) => house.end(b.session, b.results, b.files),
+    '/end': (b) => house.end(b.session, b.results, b.files, b.used),
     '/awake': (b) => house.awake(b.files),
+    // The Sleeper's own program, so it can be updated without anyone copying files by hand.
+    '/code': () => Object.fromEntries(['night.js', 'fake-brain.js', 'groq-brain.js', 'server.js'].map((f) =>
+      [f, readFileSync(new URL(`../sleeper/${f}`, import.meta.url), 'utf8')])),
   };
   return http.createServer(async (req, res) => {
     const answer = (code, body) => {

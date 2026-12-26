@@ -7,13 +7,14 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { setTimeout as rest } from 'node:timers/promises';
 import { countFiles, liveOneNight, makeDeskClient } from './night.js';
 import { fakeBrain } from './fake-brain.js';
+import { makeGroqBrain } from './groq-brain.js';
 
-const { DESK, MEMORY = '/home/sprite/memory', SECRET_FILE = '/home/sprite/secret/shared', CLEAN = 'clean', PORT = '8080' } = process.env;
+const { DESK, MEMORY = '/home/sprite/memory', SECRET_FILE = '/home/sprite/secret/shared', CLEAN = 'clean', PORT = '8080', GROQ } = process.env;
 const secret = readFileSync(SECRET_FILE, 'utf8').trim();
 if (!secret || !DESK) throw new Error('the Sleeper needs a secret and the address of the desk');
 
 const desk = makeDeskClient(DESK, secret);
-const brains = { fake: fakeBrain };
+const brains = { fake: () => fakeBrain, groq: (say) => makeGroqBrain({ address: GROQ, say }) };
 const hash = (s) => createHash('sha256').update(String(s)).digest();
 const wipe = () => {
   console.log(`wiping: going back to checkpoint ${CLEAN}`);
@@ -35,7 +36,7 @@ http.createServer(async (req, res) => {
     const { session, ai } = JSON.parse(text);
     if (!Object.hasOwn(brains, ai)) throw new Error(`no brain called ${ai}`);
     res.writeHead(200, { 'content-type': 'application/x-ndjson' });
-    await liveOneNight({ session, desk, brain: brains[ai], memory: MEMORY, say });
+    await liveOneNight({ session, desk, brain: brains[ai](say), memory: MEMORY, say });
     say({ wiping: true });
     res.end();
     await rest(200);

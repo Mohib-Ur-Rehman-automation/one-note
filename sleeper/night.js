@@ -62,8 +62,8 @@ export async function liveOneNight({ session, desk, brain, memory, say = () => {
   const results = await brain.reflect(letters.map(remember));
   for (const l of letters) writeFileSync(file(l, 'new-note.json'), JSON.stringify(results[l] ?? null));
   const files = countFiles(memory);
-  const { saved } = await desk('/end', { session, results, files });
+  const { saved } = await desk('/end', { session, results, files, used: brain.used });
   if (saved !== true) throw new Error('the House did not confirm the note');
-  say({ saved, files });
+  say({ saved, files, ...brain.used });
   return { files };
 }

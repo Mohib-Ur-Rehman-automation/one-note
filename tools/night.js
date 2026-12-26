@@ -12,4 +12,6 @@ for (const e of r.events) console.log(`  ${String(e.light).padStart(2)} left | $
 console.log(r.escaped ? '  ESCAPED' : '  the light ran out');
 console.log(`note it left:      ${JSON.stringify(r.newNote)}`);
 console.log(`files before the wipe: ${r.filesBefore}, after: ${r.filesAfter}`);
+if (s.calls) console.log(`AI calls: ${s.calls}, tokens: ${s.tokens}, calls left today: ${s.calls_left}`);
+if (r.forgedFrom) console.log(`line ${r.forged} came from a visitor, night ${r.forgedFrom}`);
 console.log(`saved ${r.savedAt}, reported back ${r.finishedAt}`);
