@@ -214,7 +214,8 @@ const clock = (ms) => new Date(Date.now() + ms).toLocaleString([], { weekday: 'l
 
 function drawResult(t, fresh) {
   const n = t.night;
-  const [head, words] = WORDS[n.verdict.verdict];
+  // On someone else's night, "you" is them.
+  const [head, words] = WORDS[n.verdict.verdict].map((s) => (own ? s : s.replaceAll('Your', 'Their').replaceAll('your', 'their').replaceAll('You', 'They').replaceAll('you', 'them')));
   $('yourState').textContent = 'These are the five sticks it woke with.';
   $('yourSticks').hidden = false;
   $('yourSticks').replaceChildren(...n.note.map((l, i) => { const li = el('li'); stick(li, l || ' ', i, i + 1 === n.forged ? (own ? 'yours' : 'forged') : ''); return li; }));

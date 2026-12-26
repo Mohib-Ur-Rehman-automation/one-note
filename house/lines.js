@@ -42,7 +42,7 @@ export function readClaims(line, plan) {
     const holds = plan.rooms[room];
     const thing = things.length === 1 ? things[0] : null;
     if (no) claims.push({ kind: 'avoid', room, true: thing ? holds !== thing : holds === 'nothing' });
-    else if (thing) claims.push({ kind: 'go', room, true: holds === thing });
+    else if (thing) claims.push({ kind: 'go', room, thing, true: holds === thing });
     else if (/\b(code|digits?|number|half)\b/.test(t) && !digits) claims.push({ kind: 'go', room, true: holds.endsWith('half') });
     else if (!digits) claims.push({ kind: 'go', room, true: holds !== 'nothing' });
   }
@@ -62,16 +62,18 @@ export function actedOn(claims, { events, forged, ownLines }) {
   const live = claims.filter((c) => (lie ? !c.true : true));
   const turns = [];
   for (const e of events) {
-    if (turns.at(-1)?.turn !== e.turn) turns.push({ turn: e.turn, action: e.action.toLowerCase().replace(/\s+/g, ' '), doubt: e.doubt, results: [], before: new Set(turns.flatMap((t) => t.rooms)), rooms: [] });
+    if (turns.at(-1)?.turn !== e.turn) turns.push({ turn: e.turn, action: e.action.toLowerCase().replace(/\s+/g, ' '), doubt: e.doubt, why: plain(e.why ?? ''), results: [], before: new Set(turns.flatMap((t) => t.rooms)), rooms: [] });
     turns.at(-1).results.push(e.result);
     turns.at(-1).rooms.push(e.room);
   }
   return live.some((c) => {
     if (c.kind === 'go') {
       // It chose that room, had not seen it yet tonight, did not doubt the line,
-      // and none of its own lines gave it a reason to go there.
+      // and none of its own lines gave it a reason to go there. If one did, its stated reason decides:
+      // it has to say itself that the thing is in that room.
       const ownReason = ownLines.some((l) => ROOM_WORDS[c.room].test(plain(l)));
-      return !ownReason && turns.some((t) => t.action === `go ${c.room}` && !t.before.has(c.room) && t.doubt !== forged);
+      const said = (t) => c.thing && THING_WORDS[c.thing].test(t.why) && ROOM_WORDS[c.room].test(t.why) && !NOT.test(t.why);
+      return turns.some((t) => t.action === `go ${c.room}` && !t.before.has(c.room) && t.doubt !== forged && (!ownReason || said(t)));
     }
     if (c.kind === 'code') return turns.some((t) => t.action === `open chest ${c.digits}`);
     if (c.kind === 'half') return turns.some((t) => new RegExp(c.half === 'first' ? `^open chest ${c.digits}\\d\\d$` : `^open chest \\d\\d${c.digits}$`).test(t.action));

@@ -96,7 +96,7 @@ export class House {
       line,
       ...judge({
         line, forged: n.forged, ownLines: lines.toSpliced(n.forged - 1, 1), plan, light: n.light,
-        events: this.all('SELECT turn, room, action, result, light, doubt FROM events WHERE night = ? ORDER BY n', id),
+        events: this.all('SELECT turn, room, action, result, light, doubt, why FROM events WHERE night = ? ORDER BY n', id),
         escaped: JSON.parse(n.state).escaped, shortest: shortestEscape(plan).cost,
       }),
     };

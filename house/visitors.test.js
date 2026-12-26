@@ -61,7 +61,7 @@ test('when the AI calls run low the line waits, and plays once there are enough'
   assert.equal(played.length, 1);
   const wait = visitors.ticket(id);
   assert.equal(wait.state, 'waiting');
-  assert.ok(wait.sleepsFor > 6 * HOUR && wait.sleepsFor < 7 * HOUR);
+  assert.ok(wait.sleepsFor > 2 * HOUR && wait.sleepsFor < 3 * HOUR);
   pass(wait.sleepsFor + 1000);
   await tick();
   assert.equal(visitors.ticket(id).state, 'done');

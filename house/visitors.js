@@ -55,20 +55,29 @@ export class Visitors {
   // When there will be enough for this many nights. 0 means now.
   readyIn(nights) { return Math.max(0, nights * NIGHT - this.callsLeft()) * REFILL; }
 
+  lastNight() {
+    return this.house.one("SELECT n.kind, s.finished_at FROM nights n JOIN sessions s ON s.id = n.session WHERE s.status = 'finished' AND s.ai = 'groq' ORDER BY n.id DESC LIMIT 1");
+  }
+
+  // How long a stranger waits for calls. If a real night is still owed, that one is paid for first.
+  sleepsFor() {
+    if (this.house.busy()) return 0;
+    return this.readyIn(this.lastNight()?.kind === 'visitor' ? 2 : 1);
+  }
+
   // --- What to play next ---
 
   next() {
     if (this.house.busy()) return null;
-    const last = this.house.one("SELECT n.kind, s.finished_at FROM nights n JOIN sessions s ON s.id = n.session WHERE s.status = 'finished' AND s.ai = 'groq' ORDER BY n.id DESC LIMIT 1");
+    const last = this.lastNight();
     const queue = this.waiting();
     const lastReal = this.house.one("SELECT MAX(s.finished_at) AS at FROM nights n JOIN sessions s ON s.id = n.session WHERE n.kind = 'real' AND s.status = 'finished' AND s.ai = 'groq'").at;
     const dayOld = !lastReal || this.clock() - Date.parse(lastReal) > 22 * 3_600_000;
     // A real night follows every batch of visitors, and there is at least one a day.
     if (!last || last.kind === 'visitor' || dayOld) return this.readyIn(1) ? null : { kind: 'real' };
-    // Visitors play only when their real night can be paid for too.
     // A short wait lets people who come together share one night, because AI calls are scarce.
     const gathered = queue.length >= BATCH || (queue.length && this.clock() - queue[0].made_at >= GATHER);
-    if (gathered && !this.readyIn(2)) return { kind: 'visitor', lines: queue.slice(0, BATCH) };
+    if (gathered && !this.readyIn(1)) return { kind: 'visitor', lines: queue.slice(0, BATCH) };
     return null;
   }
 
@@ -118,7 +127,7 @@ export class Visitors {
     const ahead = queue.findIndex((q) => q.id === l.id);
     if (ahead < 0) return { state: 'broken', line: l.line };
     const busy = this.house.busy();
-    return { state: 'waiting', line: l.line, ahead, awake: Boolean(busy), sleepsFor: busy ? 0 : this.readyIn(2) };
+    return { state: 'waiting', line: l.line, ahead, awake: Boolean(busy), sleepsFor: this.sleepsFor() };
   }
 
   home() {
@@ -131,6 +140,6 @@ export class Visitors {
     const visitors = this.house.one("SELECT COUNT(*) AS n FROM nights n JOIN sessions s ON s.id = n.session WHERE n.kind = 'visitor' AND s.ai = 'groq' AND s.status = 'finished'").n;
     // The house as it stands now, for the stranger to look at, and the sticks it will wake with.
     const now = { plan: this.house.current().plan, note: this.house.note().map(shown) };
-    return { now, last, lastCount: real.length, history, visitors, waiting: this.waiting().length, sleepsFor: this.house.busy() ? 0 : this.readyIn(2) };
+    return { now, last, lastCount: real.length, history, visitors, waiting: this.waiting().length, sleepsFor: this.sleepsFor() };
   }
 }

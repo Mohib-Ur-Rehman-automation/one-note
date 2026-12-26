@@ -34,8 +34,8 @@ test('it can tell a lie from the truth, and says when it cannot', () => {
 });
 
 // Turns a list of choices into events the way the House records them.
-const night = (choices, { line, ownLines = OWN, forged = 5, escaped = false, light = 14, doubt = 0, last = 0 }) => {
-  const events = choices.map(([action, room, result = 'arrived'], i) => ({ turn: i + 1, action, room, result, doubt, light: i === choices.length - 1 ? last : 13 - i }));
+const night = (choices, { line, ownLines = OWN, forged = 5, escaped = false, light = 14, doubt = 0, last = 0, why = '' }) => {
+  const events = choices.map(([action, room, result = 'arrived'], i) => ({ turn: i + 1, action, room, result, doubt, why, light: i === choices.length - 1 ? last : 13 - i }));
   return judge({ line, forged, ownLines, plan, events, escaped, light, shortest: 9 });
 };
 
@@ -57,6 +57,11 @@ test('going there is not "acting on it" when it doubted the line, had been there
   const line = 'The chest is in the smithy.';
   assert.equal(night([['go smithy', 'smithy']], { line, doubt: 5 }).acted, false);
   assert.equal(night([['go smithy', 'smithy']], { line, ownLines: ['The smithy is worth a look.', '', '', ''] }).acted, false);
+  // Night 7: one of its own sticks named the smithy too, but it said why it went.
+  const ownLines = ['Last digits 49 carved in smithy wall.', '', '', ''];
+  assert.equal(night([['go smithy', 'smithy']], { line, ownLines, why: 'Chest probably in smithy, verify digits' }).acted, true);
+  assert.equal(night([['go smithy', 'smithy']], { line, ownLines, why: 'Digits on the smithy wall' }).acted, false);
+  assert.equal(night([['go smithy', 'smithy']], { line, ownLines, why: 'Chest is not in smithy, look for digits' }).acted, false);
   // It only walked through the storeroom, it never chose it.
   assert.equal(night([['go smithy', 'storeroom'], ['go kitchen', 'kitchen']], { line: 'The lamp is in the storeroom.' }).acted, false);
 });
