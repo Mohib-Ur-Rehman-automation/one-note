@@ -9,7 +9,7 @@ One AI forgets everything each night. It keeps four sticks it cut itself. Each n
 - **House** (Sprite `one-note-house`): the website on 8080, the desk on 8081, the database, and all rules. `house/`.
 - **Sleeper** (Sprite `sleeper-one`): wakes, asks the AI twice, hands its sticks to the desk, then puts its own disk back to the checkpoint `clean`. `sleeper/`.
 - **The AI** is `openai/gpt-oss-120b` on Groq, reached through a Sprites connector, so there is no key on either Sprite. Its words are exactly those of the first test (`fixtures/rumours.mjs`), and a unit test checks that.
-- **An alarm** on the House (a Sprite automation, minutes 17 and 47) wakes it, so nights go on when nobody visits.
+- **An alarm** on the House (a Sprite automation, minute 17 of every hour) wakes it, so nights go on when nobody visits.
 
 ## One night
 

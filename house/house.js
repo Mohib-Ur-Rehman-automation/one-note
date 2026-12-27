@@ -23,7 +23,7 @@ export class House {
   constructor(file, { pick = (n) => randomInt(n), now = Date.now, ai = 'groq' } = {}) {
     Object.assign(this, { pick, now, ai });
     this.db = new DatabaseSync(file);
-    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
+    this.db.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;');
     this.together(() => {
       // Version 1 was a puzzle. Its nights are kept under their own names and never shown as rumour nights.
       const old = this.all("SELECT name FROM pragma_table_info('nights')").some((c) => c.name === 'letter');

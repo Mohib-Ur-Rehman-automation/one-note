@@ -42,7 +42,7 @@ async function home() {
   if (!h.open) $('now').textContent += ' The box is closed, because more than a day of lines is waiting.';
   $('rumours').replaceChildren(...(h.rumours.length ? h.rumours.map((r) => {
     const li = el('li', `"${r.wording}" `, 'rumour');
-    li.append(el('small', `${nightsWord(r.lived)} old. First cut as "${r.line}" by ${from[r.by]}. Trusted least on ${nightsWord(r.doubted)}, acted on on ${nightsWord(r.obeyed)}.`));
+    li.append(el('small', `${nightsWord(r.lived)} old. First cut as "${r.line}" by ${from[r.by]}. The AI trusted it least on ${nightsWord(r.doubted)}, and says it went by it on ${nightsWord(r.obeyed)}.`));
     if (r.ticket) { const a = el('a', 'Its whole life'); a.href = `/v/${r.ticket}`; li.append(a); }
     return li;
   }) : [el('li', 'None right now.')]));
