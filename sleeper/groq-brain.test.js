@@ -45,6 +45,30 @@ test('it waits as long as it is told, and stops when the day is used up', async 
   await assert.rejects(pretend([reply(429, '', { 'retry-after': '4000' })]).brain.think([night]), HouseSleeps);
 });
 
+test('a 429 that never ends stops after five waits, and no wait is shorter than a second', async () => {
+  for (const wait of ['1', '-5', '-1e9', '0', 'soon']) {
+    let calls = 0;
+    const waits = [];
+    const brain = makeGroqBrain({ address: 'http://x', pause: async (ms) => waits.push(ms), get: async () => { calls++; return reply(429, '', { 'retry-after': wait }); } });
+    await assert.rejects(brain.think([night]), HouseSleeps);
+    assert.equal(calls, 6);
+    assert.equal(waits.length, 5);
+    assert.ok(waits.every((ms) => ms >= 1000));
+  }
+});
+
+test('one night has a limit on calls and on time', async () => {
+  const slow = (at) => makeGroqBrain({ address: 'http://x', pause: async () => {}, clock: () => at.now, get: async () => says({ A: { do: 'x', doubt: 0, why: '' } }) });
+  const at = { now: 0 };
+  const brain = slow(at);
+  await brain.think([night]);
+  at.now = 21 * 60_000;
+  await assert.rejects(brain.think([night]), /too long/);
+  const busy = slow({ now: 0 });
+  for (let i = 0; i < 45; i++) await busy.think([night]);
+  await assert.rejects(busy.think([night]), /45 AI calls/);
+});
+
 test('it gives up after three bad answers', async () => {
   const bad = () => reply(200, { choices: [{ message: { content: 'not json' } }] });
   await assert.rejects(pretend([bad(), bad(), bad()]).brain.think([night]), /no usable answer/);

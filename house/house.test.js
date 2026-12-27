@@ -121,14 +121,34 @@ test('rubbish from the Sleeper costs light and breaks nothing', async (t) => {
   for (const e of r.events) { assert.ok(e.doubt >= 0 && e.doubt <= 5); assert.ok(e.why.length <= 120); assert.doesNotMatch(e.action, /\u0000/); }
 });
 
-test('if files survive the wipe, the real number is kept and no new night starts', async (t) => {
-  const { house, desk, memory } = await setUp(t);
+test('if files survive the wipe, it is wiped again, three times at most, and then it says so', async (t) => {
+  const { house, desk, memory, wipe } = await setUp(t);
   const session = house.openSession([{ kind: 'real' }], 'fake');
   await liveOneNight({ session, desk, brain: fakeBrain, memory });
-  await desk('/awake', { files: countFiles(memory) }); // no wipe happened
+  const report = () => desk('/awake', { files: countFiles(memory) });
+  for (let i = 0; i < 3; i++) {
+    assert.deepEqual(await report(), { wipe: true }); // no wipe happened
+    assert.equal(house.one('SELECT status FROM sessions WHERE id = ?', session).status, 'saved');
+  }
+  assert.deepEqual(await report(), { wipe: false });
   const r = house.replay(house.nightsOf(session)[0].id);
+  assert.equal(r.status, 'finished');
   assert.equal(r.filesAfter, 3);
   assert.throws(() => house.openSession([{ kind: 'real' }], 'fake'), /left 3 files/);
+  wipe();
+  await report();
+  assert.ok(house.openSession([{ kind: 'real' }], 'fake'), 'a clean report later lets nights start again');
+});
+
+test('a crash after the note is saved, before the wipe: the next night still comes', async (t) => {
+  const { house, desk, memory, wipe, night } = await setUp(t);
+  const session = house.openSession([{ kind: 'real' }], 'fake');
+  await liveOneNight({ session, desk, brain: fakeBrain, memory });
+  assert.deepEqual(await desk('/awake', { files: countFiles(memory) }), { wipe: true }); // it was killed, then started again
+  wipe();
+  assert.deepEqual(await desk('/awake', { files: countFiles(memory) }), { wipe: false });
+  assert.equal(house.replay(house.nightsOf(session)[0].id).filesAfter, 0);
+  assert.equal((await night([{ kind: 'real' }])).replays[0].status, 'finished');
 });
 
 test('if the Sleeper restarts mid-night, the night fails and it is told to wipe', async (t) => {

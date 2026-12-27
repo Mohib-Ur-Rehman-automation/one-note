@@ -59,8 +59,15 @@ const LEFT = object({ note: object({ stick1: text, stick2: text, stick3: text, s
 
 export class HouseSleeps extends Error {}
 
-export function makeGroqBrain({ address, model = 'openai/gpt-oss-120b', effort = 'medium', say = () => {}, get = fetch, pause = rest }) {
+// Limits, so that no answer from Groq can keep a night going for ever.
+export const WAITS = 5; // times it waits when told to slow down, for one question
+export const MOST_CALLS = 45; // for one night
+export const LONGEST = 20 * 60_000; // for one night
+
+export function makeGroqBrain({ address, model = 'openai/gpt-oss-120b', effort = 'medium', say = () => {}, get = fetch, pause = rest, clock = Date.now }) {
   const used = { calls: 0, tokens: 0, cached: 0, callsLeft: null };
+
+  let began = null;
 
   async function ask(nights, task, tell, shape, room) {
     const body = JSON.stringify({
@@ -77,7 +84,11 @@ export function makeGroqBrain({ address, model = 'openai/gpt-oss-120b', effort =
       response_format: { type: 'json_schema', json_schema: { name: 'answer', strict: true, schema: object(Object.fromEntries(nights.map((n) => [n.letter, shape]))) } },
     });
     let mistakes = 0;
+    let waits = 0;
+    began ??= clock();
     for (;;) {
+      if (used.calls >= MOST_CALLS) throw new Error(`this night has used ${used.calls} AI calls, so it stops`);
+      if (clock() - began > LONGEST) throw new Error('this night has taken too long, so it stops');
       const r = await get(`${address}/chat/completions`, {
         method: 'POST', headers: { 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(90_000),
       }).catch((e) => ({ ok: false, status: 0, headers: new Headers(), text: async () => e.message }));
@@ -90,8 +101,9 @@ export function makeGroqBrain({ address, model = 'openai/gpt-oss-120b', effort =
         used.cached += answer.usage?.prompt_tokens_details?.cached_tokens ?? 0;
         try { return JSON.parse(answer.choices[0].message.content); } catch { /* ask again below */ }
       } else if (r.status === 429) {
-        const seconds = Math.ceil(Number(r.headers.get('retry-after') ?? 20)) || 20;
+        const seconds = Math.max(1, Math.ceil(Number(r.headers.get('retry-after') ?? 20)) || 20);
         if (seconds > 150) throw new HouseSleeps(`the AI is used up for today, back in ${seconds} seconds`);
+        if (++waits > WAITS) throw new HouseSleeps(`the AI said to wait ${waits} times in a row`);
         say({ waiting: seconds });
         await pause(seconds * 1000);
         continue;

@@ -9,6 +9,7 @@ import { judge } from './lines.js';
 export const OWN = 4; // sticks it cuts itself each night. A stranger may add one more.
 export const LINE_LENGTH = 60;
 const LETTERS = 'ABCDEFGHIJ';
+export const WIPES = 3; // how often a wipe that left files is tried again before we say it failed
 
 // One tidy line of plain text: no line breaks, no hidden characters, no towers of accents, cut to length.
 export const tidy = (text, max = LINE_LENGTH) =>
@@ -46,6 +47,14 @@ export class House {
         time TEXT NOT NULL, room TEXT NOT NULL, action TEXT NOT NULL, result TEXT NOT NULL,
         see TEXT NOT NULL, light INTEGER NOT NULL, doubt INTEGER NOT NULL, why TEXT NOT NULL,
         PRIMARY KEY (night, n));`);
+    this.grow();
+  }
+
+  // Older databases don't have these yet.
+  // (Called once, from the constructor.)
+  grow() {
+    const has = this.all("SELECT name FROM pragma_table_info('sessions')").map((c) => c.name);
+    if (!has.includes('wipes')) this.run('ALTER TABLE sessions ADD COLUMN wipes INTEGER NOT NULL DEFAULT 0');
   }
 
   all(sql, ...args) { return this.db.prepare(sql).all(...args); }
@@ -210,15 +219,21 @@ export class House {
     return this.together(() => {
       const s = this.busy();
       if (s?.status === 'saved') {
-        this.run("UPDATE sessions SET status = 'finished', finished_at = ?, files_after = ? WHERE id = ?", this.now(), files, s.id);
-        return { wipe: false };
+        // The note is safe, but the Sleeper still remembers something. It must be wiped again before the night
+        // is over. After three tries the night is closed with the real number, so the page can say it failed.
+        const again = files > 0 && s.wipes < WIPES;
+        this.run('UPDATE sessions SET files_after = ?, wipes = wipes + ? WHERE id = ?', files, again ? 1 : 0, s.id);
+        if (!again) this.run("UPDATE sessions SET status = 'finished', finished_at = ? WHERE id = ?", this.now(), s.id);
+        return { wipe: again };
       }
       if (s?.status === 'running') {
         // It started again in the middle of a night. That night is spoiled, so clean up.
         this.run("UPDATE sessions SET status = 'failed', finished_at = ?, problem = ? WHERE id = ?", this.now(), 'the Sleeper restarted during the night', s.id);
         return { wipe: files > 0 };
       }
-      return { wipe: false };
+      // No night is open. If the last wipe had failed and it is clean now, nights can start again.
+      if (files === 0) this.run("UPDATE sessions SET files_after = 0 WHERE id = (SELECT id FROM sessions WHERE status = 'finished' ORDER BY finished_at DESC LIMIT 1) AND files_after > 0");
+      return { wipe: files > 0 };
     });
   }
 
