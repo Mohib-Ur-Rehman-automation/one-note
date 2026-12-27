@@ -18,10 +18,10 @@ export async function readJson(req, limit = 100_000) {
 export function makeDesk(house, secret) {
   if (!secret) throw new Error('the desk needs a secret');
   const jobs = {
-    '/start': (b) => house.start(b.session),
-    '/choose': (b) => house.choose(b.session, b.choices),
-    '/end': (b) => house.end(b.session, b.results, b.files, b.used),
-    '/awake': (b) => house.awake(b.files),
+    '/start': (b) => house.start(b.session, b.boot),
+    '/choose': (b) => house.choose(b.session, b.choice, b.used),
+    '/end': (b) => house.end(b.session, b),
+    '/awake': (b) => house.awake(b),
     // The Sleeper's own program, so it can be updated without anyone copying files by hand.
     '/code': () => Object.fromEntries(['night.js', 'fake-brain.js', 'groq-brain.js', 'server.js'].map((f) =>
       [f, readFileSync(new URL(`../sleeper/${f}`, import.meta.url), 'utf8')])),

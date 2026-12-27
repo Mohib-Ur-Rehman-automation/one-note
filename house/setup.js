@@ -6,9 +6,10 @@ import { House } from './house.js';
 export const DATA = process.env.DATA ?? join(import.meta.dirname, '..', 'data');
 export const SLEEPER = process.env.SLEEPER ?? 'http://http--sleeper-one.sprite.internal';
 
+// The test copy plays with the stand-in and says so on the page.
 export function openHouse() {
   mkdirSync(DATA, { recursive: true });
-  return new House(join(DATA, 'house.db'));
+  return new House(join(DATA, 'house.db'), { ai: process.env.ONE_NOTE_TEST === '1' ? 'fake' : 'groq' });
 }
 
 export function readSecret() {
