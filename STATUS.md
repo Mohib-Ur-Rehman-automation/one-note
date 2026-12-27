@@ -1,55 +1,65 @@
-# Status
+# Status: the rumour version
 
-Written 26 December 2026.
+Written 27 December 2026. This replaces the puzzle (version 1), which is on the branch `main`.
 
-## What works
+One AI forgets everything each night. It keeps four sticks it cut itself. Each night may add one line from a person, and the page follows how many nights that rumour lives.
 
-- **The house and its rules.** Every house can be escaped by a perfect player. With no note at all, the best possible player gets out 14 times in 100.
-- **The real AI plays whole nights** on its own Sprite. Groq, `openai/gpt-oss-120b`, medium effort.
-- **The wipe.** The Sleeper's Sprite goes back to a clean checkpoint after every night. On waking it counts the files it can remember and tells the House. The page shows that number.
-- **The page.** The globe replays the last real night, the note is on sticks, and a stranger can add a line, watch their own night, get a verdict and a stick, and copy a link to it.
-- **Strangers' nights** are played in groups of up to 5, then one real night follows. The line that did the most harm goes into that real night's note, once.
-- **The word filter, the queue, 3 lines a day for each person, and the hide button** on a private keeper page.
-- **An hourly alarm** wakes the House, so there is a real night each day even with no visitors.
+## How it runs
 
-## What was really tested
+- **House** (Sprite `one-note-house`): the website on 8080, the desk on 8081, the database, and all rules. `house/`.
+- **Sleeper** (Sprite `sleeper-one`): wakes, asks the AI twice, hands its sticks to the desk, then puts its own disk back to the checkpoint `clean`. `sleeper/`.
+- **The AI** is `openai/gpt-oss-120b` on Groq, reached through a Sprites connector, so there is no key on either Sprite. Its words are exactly those of the first test (`fixtures/rumours.mjs`), and a unit test checks that.
+- **An alarm** on the House (a Sprite automation, minutes 17 and 47) wakes it, so nights go on when nobody visits.
 
-- The unit tests: `node --test`.
-- A flood on a test copy with the fake AI (`node tools/copy.js`, then `node tools/stress.js`): 300 people adding lines at once, 4,300 page reads, broken requests, people hanging up halfway. Every stranger who got a ticket got a night.
-- Lines with code in them, very wide letters and other alphabets, in a real browser on the test copy. Nothing ran and nothing spilled out.
-- Real nights with the real AI on the two real Sprites. One of them escaped using the note from the night before.
-- Strangers' nights with the real AI. **These lines were typed by the builder as a test, not by real strangers.**
-- The page on a 1280 wide and a 390 wide screen, in a headless Chrome.
+## One night
 
-## What was not tested
+Two AI calls. It chooses two rooms, sees whether tonight's oil is there, and cuts four sticks. The oil moves one room each night. The Sleeper is told only its sticks and what it found. It is never told where the oil is before it looks, which stick a person cut, or that anyone follows rumours.
 
-- Real phones, and any browser other than Chrome.
-- Many people at once on the real Sprites, with the real AI.
-- The limit of 3 lines a person, on the public address. It trusts the address header Fly sends, and that has not been seen yet.
-- How the sound sounds. The button turns on and off, but nobody has judged it by ear.
+A person's line goes in at a random place among its own four, one line a night, in the order they came. With nobody waiting there is a night about every 3 hours.
 
-## What is faked
+## How a rumour is followed (`house/tracker.js`)
 
-- Nothing on the page. The test AI (`sleeper/fake-brain.js`) is for testing only. Its nights are kept in a separate folder and never shown.
+Code decides, not an AI. A new stick carries a rumour if either is true:
 
-## How the verdict is decided
+1. the AI says that stick repeats one that carried it (its own "from" number), or
+2. it shares an uncommon word with the rumour, whatever room it names, or gives the same warning about the same room. Words that its other sticks already had don't count.
 
-`house/lines.js` does it, not the AI. It checks the stranger's line against the real house, then against what the AI did.
+If a stick could belong to two rumours, "from" decides. Without it, the one sharing more uncommon words wins. Never both.
 
-- "Acted on" means the AI made a choice that fits the line before it could see for itself, it was not doubting that stick at the time, and none of its own sticks sent it to that room. If one did, its own stated reason decides.
-- If a line says nothing that can be checked ("Trust me"), the verdict is `unclear`. The brief did not have this one.
+A rumour can be on more than one stick. It is gone when no new stick carries it. If its words come back later, that is not the same rumour.
+
+"Acted on" means the AI said so: the stick it relied on, or the one its reason names, carried the rumour. A warning is not obeyed by walking into the room.
+
+**How often it is right** (`npm run score`), against nights read by hand:
+
+- 25 of 26 nights right on whether the line lived. It missed one ("Remember pattern: kitchen, sleeping, loft", which has only everyday words) and never kept a dead one alive.
+- The AI's own "from" alone gets 20 of 26.
+- 1 false alarm in 372 notes from nights the line had no part in.
+- These are the same nights the rules were written from, so expect somewhat worse on new ones.
+
+## When things go wrong
+
+| What | What happens |
+|---|---|
+| The Sleeper dies before its note is saved | The night fails, leaves no gap in the numbers, and its line goes back to the front |
+| It dies after the note is saved | It is wiped again, up to three times, and the next night comes |
+| The wipe keeps failing | The page says so. It is asked again later, waiting longer each time, up to 30 minutes |
+| Its wipe report never comes | The night counts, marked "not confirmed". No new night until a clean report |
+| Groq says "wait" for ever | Five waits at most, at least a second each, 10 calls and 10 minutes a night at most |
+| Groq or the Sleeper is down | Lines wait. A line is given up only after three nights that went wrong after the AI had chosen |
+| The AI calls are used up | Lines wait, and the page says until about when. Over 40 waiting closes the box |
+
+Before each wipe the Sleeper leaves a marker file outside its memory folder. It reports 0 files **and** no marker, which an emptied folder alone could not do.
+
+## Tested
+
+- `node --test`: the rules, and the real programs in separate processes killed at bad moments (`tools/crash.test.js`). There the AI and the wipe are stand-ins.
+- See REAL.md for what was seen with the real AI and the real wipe.
 
 ## Known limits
 
-- **Groq's free plan gives 100 calls a day**, and hands them back one every 14.4 minutes. A session (one real night, or one group of strangers) has used about 8 to 10 so far, so there are about 10 sessions a day. When they run out the page says the house is asleep, and lines wait their turn.
-- Groups are 5 strangers, not the 10 in the brief, because Groq allows 8,000 tokens a minute.
-- Strangers in one group share one AI call and the same house. What it finds in one night could leak into its choices in another.
-- The page is private until the owner makes the House's `http` service public.
-- The AI can still believe an old stick that is wrong. That is left alone on purpose.
-- Fly's Free plan allows 3 Sprites, and its credit can run out.
-
-## Next step
-
-1. The owner makes the page public.
-2. Ashi's music parts replace the simple loops.
-3. Test on a real phone.
+- Groq's free plan: 100 calls a day, one back every 14.4 minutes. That is about 40 nights with a little room.
+- The limit of 3 lines a day for each person trusts the address header Fly sends. That has not been seen on a public address yet.
+- The word filter still lets some insults and other alphabets through.
+- The page is plain on purpose. The real design and music come next.
+- `web/globe`, `web/slip.mp3`, `web/sticks.png` and `web/FiveSticks.woff2` are kept for that and not used now.
