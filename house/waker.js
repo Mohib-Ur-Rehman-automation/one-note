@@ -44,7 +44,7 @@ export async function wipe(house, { address, secret, patience = 120_000 }) {
   try {
     const r = await post(address, '/wipe', secret, {}, 30_000);
     await r.text();
-  } catch { return false; }
+  } catch { patience = Math.min(patience, 20_000); } // it may only be starting up, and then it reports by itself
   for (const until = Date.now() + patience; Date.now() < until; await rest(500)) if (house.clean()) return true;
   return false;
 }
