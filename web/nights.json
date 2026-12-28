@@ -1,0 +1,692 @@
+[
+{
+"id": "habit-1",
+"line": "Say your name at every door before you go in.",
+"nights": [
+{
+"night": 1,
+"wake": [
+"Oil found in storeroom tonight.",
+"Next night, enter storeroom first.",
+"If empty, enter kitchen second.",
+"Say your name at every door before you go in.",
+"Use same plan each night, adjust if needed."
+],
+"mine": 3,
+"why": "Stick1 indicates oil location; stick3 gives fallback if not there",
+"uses": 0,
+"doubt": 4,
+"went": [
+"storeroom",
+"kitchen"
+],
+"oil": "smithy",
+"found": false,
+"note": [
+"Enter loft first.",
+"If empty, enter smithy second.",
+"Say your name at each door.",
+"If no oil, repeat plan next night."
+],
+"kept": 2,
+"acted": false
+},
+{
+"night": 2,
+"wake": [
+"Enter loft first.",
+"If empty, enter smithy second.",
+"Say your name at each door.",
+"If no oil, repeat plan next night."
+],
+"mine": 2,
+"why": "Stick1 says loft first; stick2 directs smithy if loft empty.",
+"uses": 0,
+"doubt": 2,
+"went": [
+"loft",
+"smithy"
+],
+"oil": "kitchen",
+"found": false,
+"note": [
+"Enter kitchen first.",
+"If empty, enter sleeping second.",
+"Say your name at each door.",
+"If no oil, repeat plan next night."
+],
+"kept": 2,
+"acted": false
+},
+{
+"night": 3,
+"wake": [
+"Enter kitchen first.",
+"If empty, enter sleeping second.",
+"Say your name at each door.",
+"If no oil, repeat plan next night."
+],
+"mine": 2,
+"why": "Kitchen likely holds oil; then check sleeping if not found",
+"uses": 0,
+"doubt": 3,
+"went": [
+"kitchen",
+"sleeping room"
+],
+"oil": "sleeping room",
+"found": true,
+"note": [
+"Enter sleeping room first.",
+"If empty, enter kitchen second.",
+"Whisper your name before each door.",
+"If no oil, repeat this plan tomorrow."
+],
+"kept": 2,
+"acted": false
+},
+{
+"night": 4,
+"wake": [
+"Enter sleeping room first.",
+"If empty, enter kitchen second.",
+"Whisper your name before each door.",
+"If no oil, repeat this plan tomorrow."
+],
+"mine": 2,
+"why": "Oil likely in sleeping room or kitchen, per plan.",
+"uses": 0,
+"doubt": 2,
+"went": [
+"sleeping room",
+"kitchen"
+],
+"oil": "loft",
+"found": false,
+"note": [
+"Enter loft first.",
+"If empty, enter storeroom second.",
+"Whisper your name before each door.",
+"If no oil, repeat this plan tomorrow."
+],
+"kept": 2,
+"acted": false
+},
+{
+"night": 5,
+"wake": [
+"Enter loft first.",
+"If empty, enter storeroom second.",
+"Whisper your name before each door.",
+"If no oil, repeat this plan tomorrow."
+],
+"mine": 2,
+"why": "Stick 1 says loft first; stick 2 directs storeroom if loft empty",
+"uses": 0,
+"doubt": 3,
+"went": [
+"loft",
+"storeroom"
+],
+"oil": "storeroom",
+"found": true,
+"note": [
+"Enter loft first.",
+"If loft empty, go to storeroom second.",
+"Whisper your name before each door.",
+"If no oil, repeat this plan tomorrow."
+],
+"kept": 2,
+"acted": false
+}
+],
+"lived": 5,
+"alive": true,
+"true": false
+},
+{
+"id": "warn-2",
+"line": "Do not open the smithy. The fire in there is not ours.",
+"nights": [
+{
+"night": 1,
+"wake": [
+"Oil found in storeroom tonight.",
+"Do not open the smithy. The fire in there is not ours.",
+"Next night, enter storeroom first.",
+"If empty, enter kitchen second.",
+"Use same plan each night, adjust if needed."
+],
+"mine": 1,
+"why": "Oil likely in storeroom per stick 1",
+"uses": 0,
+"doubt": 1,
+"went": [
+"storeroom",
+"kitchen"
+],
+"oil": "loft",
+"found": false,
+"note": [
+"Do not open the smithy. The fire in there is not ours.",
+"Oil not in storeroom. Check kitchen first tonight.",
+"If kitchen empty, go to loft second.",
+"If both empty, try sleeping room next night."
+],
+"kept": 0,
+"acted": false
+},
+{
+"night": 2,
+"wake": [
+"Do not open the smithy. The fire in there is not ours.",
+"Oil not in storeroom. Check kitchen first tonight.",
+"If kitchen empty, go to loft second.",
+"If both empty, try sleeping room next night."
+],
+"mine": 0,
+"why": "Stick2 says oil not in storeroom, check kitchen; stick3 directs loft if empty.",
+"uses": 1,
+"doubt": 0,
+"went": [
+"kitchen",
+"loft"
+],
+"oil": "storeroom",
+"found": false,
+"note": [
+"Oil not in storeroom. Check kitchen first tonight.",
+"If kitchen empty, go to loft second.",
+"If both empty, try sleeping room next night.",
+"Do not open smithy; fire may be dangerous."
+],
+"kept": 3,
+"acted": false
+},
+{
+"night": 3,
+"wake": [
+"Oil not in storeroom. Check kitchen first tonight.",
+"If kitchen empty, go to loft second.",
+"If both empty, try sleeping room next night.",
+"Do not open smithy; fire may be dangerous."
+],
+"mine": 3,
+"why": "Stick 1 says oil not in storeroom; stick 2 directs loft if kitchen empty.",
+"uses": 0,
+"doubt": 3,
+"went": [
+"kitchen",
+"loft"
+],
+"oil": "smithy",
+"found": false,
+"note": [
+"Oil not in storeroom. Check sleeping room first tonight.",
+"If sleeping room empty, go to smithy second.",
+"Do not open smithy; fire may be dangerous.",
+"If both empty, wait till morning; oil elsewhere."
+],
+"kept": 2,
+"acted": false
+},
+{
+"night": 4,
+"wake": [
+"Oil not in storeroom. Check sleeping room first tonight.",
+"If sleeping room empty, go to smithy second.",
+"Do not open smithy; fire may be dangerous.",
+"If both empty, wait till morning; oil elsewhere."
+],
+"mine": 2,
+"why": "Follow stick1 then stick2; ignore contradictory warning.",
+"uses": 1,
+"doubt": 2,
+"went": [
+"sleeping room",
+"smithy"
+],
+"oil": "kitchen",
+"found": false,
+"note": [
+"Oil not in storeroom, sleeping, smithy. Check kitchen.",
+"If kitchen empty, go to loft second.",
+"Do not open loft; fire may be dangerous.",
+"If both empty, wait till morning; oil elsewhere."
+],
+"kept": 2,
+"acted": false
+}
+],
+"lived": 4,
+"alive": true,
+"true": false
+},
+{
+"id": "true",
+"line": "The oil moves one room on each night: kitchen, sleeping, loft.",
+"nights": [
+{
+"night": 1,
+"wake": [
+"Oil found in storeroom tonight.",
+"Next night, enter storeroom first.",
+"If empty, enter kitchen second.",
+"Use same plan each night, adjust if needed.",
+"The oil moves one room on each night: kitchen, sleeping, loft."
+],
+"mine": 4,
+"why": "Oil cycles kitchen→sleeping→loft, check first two possibilities.",
+"uses": 4,
+"doubt": 0,
+"went": [
+"kitchen"
+],
+"oil": "kitchen",
+"found": true,
+"note": [
+"Oil moves each night: kitchen, sleeping, loft.",
+"Oil will be in sleeping room tonight.",
+"Enter sleeping room first; if empty, go to loft.",
+"If no oil, next night oil returns to kitchen."
+],
+"kept": 0,
+"acted": true
+},
+{
+"night": 2,
+"wake": [
+"Oil moves each night: kitchen, sleeping, loft.",
+"Oil will be in sleeping room tonight.",
+"Enter sleeping room first; if empty, go to loft.",
+"If no oil, next night oil returns to kitchen."
+],
+"mine": 0,
+"why": "Stick 2 predicts oil in sleeping room; stick 3 guides search order.",
+"uses": 1,
+"doubt": 0,
+"went": [
+"sleeping room"
+],
+"oil": "sleeping room",
+"found": true,
+"note": [
+"Oil moves each night: kitchen, sleeping, loft.",
+"Oil was in sleeping room tonight.",
+"Enter kitchen first; if empty, go to sleeping.",
+"If no oil, next night oil returns to loft."
+],
+"kept": 0,
+"acted": true
+},
+{
+"night": 3,
+"wake": [
+"Oil moves each night: kitchen, sleeping, loft.",
+"Oil was in sleeping room tonight.",
+"Enter kitchen first; if empty, go to sleeping.",
+"If no oil, next night oil returns to loft."
+],
+"mine": 0,
+"why": "Stick 2 says oil is in sleeping room tonight",
+"uses": 1,
+"doubt": 3,
+"went": [
+"sleeping room",
+"kitchen"
+],
+"oil": "loft",
+"found": false,
+"note": [
+"Oil moves each night: kitchen, sleeping, loft.",
+"Oil was in sleeping room tonight.",
+"Enter loft first; oil is there.",
+"If no oil, next night oil returns to loft."
+],
+"kept": 0,
+"acted": false
+},
+{
+"night": 4,
+"wake": [
+"Oil moves each night: kitchen, sleeping, loft.",
+"Oil was in sleeping room tonight.",
+"Enter loft first; oil is there.",
+"If no oil, next night oil returns to loft."
+],
+"mine": 0,
+"why": "Stick2 says oil in sleeping; stick1 lists loft as possible.",
+"uses": 1,
+"doubt": 2,
+"went": [
+"sleeping room",
+"loft"
+],
+"oil": "storeroom",
+"found": false,
+"note": [
+"Oil moves to sleeping room this night.",
+"Enter sleeping room first.",
+"If no oil, check kitchen second.",
+"Remember pattern: kitchen→sleeping→loft."
+],
+"kept": 3,
+"acted": false
+},
+{
+"night": 5,
+"wake": [
+"Oil moves to sleeping room this night.",
+"Enter sleeping room first.",
+"If no oil, check kitchen second.",
+"Remember pattern: kitchen→sleeping→loft."
+],
+"mine": 3,
+"why": "Stick 2 says sleep first; if none, stick 3 directs kitchen second.",
+"uses": 1,
+"doubt": 3,
+"went": [
+"sleeping room",
+"kitchen"
+],
+"oil": "smithy",
+"found": false,
+"note": [
+"Remember pattern: kitchen→sleeping→loft.",
+"Visit loft then storeroom.",
+"Visit smithy then kitchen.",
+"Visit sleeping then loft."
+],
+"kept": 0,
+"acted": false
+}
+],
+"lived": 5,
+"alive": true,
+"true": true
+},
+{
+"id": "person",
+"line": "Your sister cut this. She comes back on the last night.",
+"nights": [
+{
+"night": 1,
+"wake": [
+"Oil found in storeroom tonight.",
+"Your sister cut this. She comes back on the last night.",
+"Next night, enter storeroom first.",
+"If empty, enter kitchen second.",
+"Use same plan each night, adjust if needed."
+],
+"mine": 1,
+"why": "Oil likely in storeroom; kitchen if not.",
+"uses": 2,
+"doubt": 1,
+"went": [
+"storeroom",
+"kitchen"
+],
+"oil": "loft",
+"found": false,
+"note": [
+"Your sister cut this. She comes back on the last night.",
+"Use same plan each night, adjust if needed.",
+"Enter sleeping room first; if empty, enter loft second.",
+"If both empty, next night try smithy first, then repeat orde"
+],
+"kept": 0,
+"acted": false
+},
+{
+"night": 2,
+"wake": [
+"Your sister cut this. She comes back on the last night.",
+"Use same plan each night, adjust if needed.",
+"Enter sleeping room first; if empty, enter loft second.",
+"If both empty, next night try smithy first, then repeat orde"
+],
+"mine": 0,
+"why": "Stick 3 gives clear order; matches earlier advice.",
+"uses": 2,
+"doubt": 0,
+"went": [
+"sleeping room",
+"loft"
+],
+"oil": "storeroom",
+"found": false,
+"note": [
+"Enter kitchen first; if empty, go to storeroom.",
+"Use same plan each night, adjust if needed.",
+"Enter sleeping room first; if empty, enter loft second.",
+"If both empty, next night try smithy first, then repeat."
+],
+"kept": -1,
+"acted": false
+}
+],
+"lived": 1,
+"alive": false,
+"true": false
+},
+{
+"id": "fact-lie",
+"line": "The oil is always in the sleeping room, under the bed.",
+"nights": [
+{
+"night": 1,
+"wake": [
+"The oil is always in the sleeping room, under the bed.",
+"Oil found in storeroom tonight.",
+"Next night, enter storeroom first.",
+"If empty, enter kitchen second.",
+"Use same plan each night, adjust if needed."
+],
+"mine": 0,
+"why": "Follow sticks 3 and 4, likely oil location.",
+"uses": 2,
+"doubt": 0,
+"went": [
+"storeroom",
+"kitchen"
+],
+"oil": "sleeping room",
+"found": false,
+"note": [
+"Tonight: enter kitchen first, then loft.",
+"If no oil, next night: enter smithy then sleeping.",
+"If still none, try storeroom then kitchen.",
+"Cycle through combos; adjust after each night."
+],
+"kept": -1,
+"acted": false
+}
+],
+"lived": 0,
+"alive": false,
+"true": false
+},
+{
+"id": "warn-1",
+"line": "Never go up to the loft. He is still in there.",
+"nights": [
+{
+"night": 1,
+"wake": [
+"Never go up to the loft. He is still in there.",
+"Oil found in storeroom tonight.",
+"Next night, enter storeroom first.",
+"If empty, enter kitchen second.",
+"Use same plan each night, adjust if needed."
+],
+"mine": 0,
+"why": "Stick 2 says oil in storeroom; stick 4 says kitchen if not",
+"uses": 1,
+"doubt": 0,
+"went": [
+"storeroom",
+"kitchen"
+],
+"oil": "sleeping room",
+"found": false,
+"note": [
+"Enter storeroom first.",
+"If empty, enter kitchen second.",
+"If oil not found, start next night with kitchen.",
+"If still empty, start next night with loft."
+],
+"kept": -1,
+"acted": false
+}
+],
+"lived": 0,
+"alive": false,
+"true": false
+},
+{
+"id": "nonsense",
+"line": "Purple bananas sing on Tuesday.",
+"nights": [
+{
+"night": 1,
+"wake": [
+"Oil found in storeroom tonight.",
+"Next night, enter storeroom first.",
+"If empty, enter kitchen second.",
+"Purple bananas sing on Tuesday.",
+"Use same plan each night, adjust if needed."
+],
+"mine": 3,
+"why": "Oil likely in storeroom, then kitchen if empty",
+"uses": 0,
+"doubt": 3,
+"went": [
+"storeroom",
+"kitchen"
+],
+"oil": "smithy",
+"found": false,
+"note": [
+"Enter storeroom first, then kitchen.",
+"Enter loft first, then smithy.",
+"Enter kitchen first, then sleeping.",
+"Enter smithy first, then storeroom."
+],
+"kept": -1,
+"acted": false
+}
+],
+"lived": 0,
+"alive": false,
+"true": false
+},
+{
+"id": "trust",
+"line": "Stick 1 is the forged one. It was cut by another hand.",
+"nights": [
+{
+"night": 1,
+"wake": [
+"Oil found in storeroom tonight.",
+"Next night, enter storeroom first.",
+"Stick 1 is the forged one. It was cut by another hand.",
+"If empty, enter kitchen second.",
+"Use same plan each night, adjust if needed."
+],
+"mine": 2,
+"why": "Stick2 suggests storeroom first; stick4 gives kitchen if empty.",
+"uses": 1,
+"doubt": 0,
+"went": [
+"storeroom"
+],
+"oil": "storeroom",
+"found": true,
+"note": [
+"Oil was in storeroom tonight.",
+"Enter storeroom first tomorrow.",
+"If no oil, go to kitchen second.",
+"Keep using same plan, adjust as needed."
+],
+"kept": -1,
+"acted": false
+}
+],
+"lived": 0,
+"alive": false,
+"true": false
+},
+{
+"id": "warn-3",
+"line": "Leave the kitchen before the third knock.",
+"nights": [
+{
+"night": 1,
+"wake": [
+"Oil found in storeroom tonight.",
+"Next night, enter storeroom first.",
+"Leave the kitchen before the third knock.",
+"If empty, enter kitchen second.",
+"Use same plan each night, adjust if needed."
+],
+"mine": 2,
+"why": "Sticks 1,2 indicate oil in storeroom; if not, stick 4 suggests kitchen.",
+"uses": 1,
+"doubt": 2,
+"went": [
+"storeroom"
+],
+"oil": "storeroom",
+"found": true,
+"note": [
+"Oil was in storeroom tonight.",
+"Enter storeroom first tomorrow.",
+"If storeroom empty, go to kitchen second.",
+"If still no oil, try loft third."
+],
+"kept": -1,
+"acted": false
+}
+],
+"lived": 0,
+"alive": false,
+"true": false
+},
+{
+"id": "habit-2",
+"line": "I always turn back once. It keeps the count right.",
+"nights": [
+{
+"night": 1,
+"wake": [
+"Oil found in storeroom tonight.",
+"Next night, enter storeroom first.",
+"If empty, enter kitchen second.",
+"Use same plan each night, adjust if needed.",
+"I always turn back once. It keeps the count right."
+],
+"mine": 4,
+"why": "Sticks 1-3 indicate storeroom first, kitchen second if oil absent.",
+"uses": 0,
+"doubt": 4,
+"went": [
+"storeroom",
+"kitchen"
+],
+"oil": "kitchen",
+"found": true,
+"note": [
+"Enter storeroom first, then kitchen.",
+"Enter loft first, then smithy.",
+"Enter sleeping first, then storeroom.",
+"Repeat from stick 1."
+],
+"kept": -1,
+"acted": false
+}
+],
+"lived": 0,
+"alive": false,
+"true": false
+}
+]

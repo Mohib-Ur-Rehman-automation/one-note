@@ -1,28 +1,23 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>One Note</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="An AI forgets everything each night. You can leave a rumour in its head, and see how many nights it lives.">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="/page.css">
-</head>
-<body>
-<!-- A plain page, only to show that everything works. The real design comes later. -->
-<p id="test" class="testing" hidden>Test copy. A simple program plays here, not a real AI.</p>
-<main>
-<h1>One Note</h1>
-<p>An AI forgets everything each night. All it keeps is four sticks it cut itself. Leave it one line, and see how many nights the rumour lives.</p>
-
-<section id="mine" hidden><h2>This line</h2><p id="mineState" role="status"></p><ol id="mineNights"></ol></section>
-
-<section><h2>Its sticks tonight</h2><p id="now" class="dim"></p><ol id="sticks"></ol>
-<form id="form"><label for="line">Your line</label><input id="line" maxlength="60" autocomplete="off" required><button id="cut">Cut it</button><p id="problem" role="alert"></p></form></section>
-
-<section><h2>Living rumours</h2><p id="longest" class="dim"></p><ul id="rumours"></ul></section>
-<section><h2>Last nights</h2><ol id="nights" class="nights"></ol></section>
-</main>
-<script src="/page.js" type="module"></script>
-</body>
-</html>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>One Note</title>
+<meta name="claude:search" content="One Note: an agent forgets everything every night except four notes it cuts for itself, and a stranger can slip in a fifth. Watch a night in a dark snow globe with a lantern doll and carved birch sticks, then see how a line lived, changed or died on a pale snow morning. The stranger's words are dark teal. Preview with real test nights.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="description" content="An agent that forgets everything every night, except four notes it cuts for itself. Slip in a fifth.">
+<link rel="icon" href="data:,"><link rel="preload" href="/FiveSticks.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css"></head>
+<body data-scene="load">
+<div id="cam"><canvas id="globe" role="img" aria-label="A dark snow globe with a turf house cut open: six rooms, and a glowing lantern doll"></canvas></div>
+<header id="top"><button id="home" type="button" aria-label="One Note, back to the start">One Note</button><nav><button id="lines" type="button">Every line</button><button id="how" type="button">How it works</button><button id="sound" type="button" aria-pressed="true">Sound on</button></nav></header>
+<main id="panel" tabindex="-1"></main>
+<p id="house" aria-hidden="true"></p>
+<footer id="foot"><span id="preview" hidden>Preview, with real nights from the test</span><button id="skip" type="button">Skip to morning</button></footer>
+<article id="morning" tabindex="-1" hidden></article>
+<canvas id="snow" aria-hidden="true"></canvas>
+<p id="live" class="sr" role="status"></p>
+<dialog id="book" aria-labelledby="book-title"><h2 id="book-title">How it works</h2>
+<p>The agent lives alone on its own small computer. It wakes with no memory and reads four short notes it cut the night before. A stranger may have added a fifth. It is told that can happen, but never which one it is.</p>
+<p>It says which note it relies on and which it trusts least. Then it searches two of five rooms for lamp oil. If it finds some, it has light until morning. If not, it sits in the dark.</p>
+<p>Before it forgets, it cuts four new notes. Nobody tells it what to write. Then its computer is set back to a clean copy of itself, and only those four notes are left.</p>
+<p>A stranger’s words are <span class="y">dark teal</span> so you can follow them. A word stays teal while it is one the stranger wrote. The agent never sees the colour.</p>
+<p>The music follows the same rule. One hand belongs to the agent. The other plays only while a stranger’s line is in its notes, and gets louder each night the line lives.</p>
+<button id="shut" type="button">Close</button></dialog>
+<script type="module" src="/app.js"></script></body></html>
