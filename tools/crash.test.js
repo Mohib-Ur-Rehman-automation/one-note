@@ -10,16 +10,19 @@ async function local(t, o) {
   const l = startLocal({ port: (port += 4), quiet: 0, slow: 250, ...o });
   t.after(() => l.stop());
   const home = async () => { try { return await (await fetch(l.address + '/api/home')).json(); } catch { return { nights: [] }; } };
-  const until = async (ok, why, ms = 60_000) => {
+  // The three programs start at once. If the House asks before the Sleeper is ready, that night fails and it waits
+  // a minute before the next, as it should. So a first night can take a little over a minute.
+  const until = async (ok, why, ms = 90_000) => {
     for (const end = Date.now() + ms; Date.now() < end; await rest(40)) { const h = await home(); if (await ok(h)) return h; }
     throw new Error('waited too long for: ' + why + ' ' + JSON.stringify({ ...(await home()), nights: undefined }));
   };
   const status = () => { const db = new DatabaseSync(l.db, { readOnly: true }); try { return db.prepare("SELECT status, went FROM nights WHERE status IN ('waiting', 'running', 'saved')").get(); } finally { db.close(); } };
-  const failed = () => { const db = new DatabaseSync(l.db, { readOnly: true }); try { return db.prepare("SELECT problem FROM nights WHERE status = 'failed'").all().map((r) => r.problem); } finally { db.close(); } };
+  // Nights that failed after the first good one.
+  const failed = () => { const db = new DatabaseSync(l.db, { readOnly: true }); try { return db.prepare("SELECT problem FROM nights WHERE status = 'failed' AND id > (SELECT MIN(id) FROM nights WHERE number = 1)").all().map((r) => r.problem); } finally { db.close(); } };
   return { ...l, home, until, status, failed };
 }
 
-test('ten nights in a row, a line through the public route, 0 files and no marker after each', { timeout: 120_000 }, async (t) => {
+test('ten nights in a row, a line through the public route, 0 files and no marker after each', { timeout: 240_000 }, async (t) => {
   const l = await local(t, { slow: 20 });
   await l.until((h) => h.count >= 1, 'a first night');
   const { id } = await (await fetch(l.address + '/api/line', { method: 'POST', body: JSON.stringify({ line: 'Do not open the smithy.', key: 'just-once' }) })).json();
@@ -33,7 +36,7 @@ test('ten nights in a row, a line through the public route, 0 files and no marke
 });
 
 for (const [when, ok] of [['before it chose', (s) => s?.status === 'running' && !s.went], ['after it chose', (s) => s?.status === 'running' && s.went], ['after the note was saved', (s) => s?.status === 'saved']]) {
-  test('the Sleeper is killed ' + when + ', and the next night still comes', { timeout: 150_000 }, async (t) => {
+  test('the Sleeper is killed ' + when + ', and the next night still comes', { timeout: 240_000 }, async (t) => {
     const l = await local(t);
     await l.until((h) => h.count >= 1, 'a first night');
     await l.until(() => ok(l.status()), 'the moment', 100_000);
@@ -47,7 +50,7 @@ for (const [when, ok] of [['before it chose', (s) => s?.status === 'running' && 
   });
 }
 
-test('a wipe that does nothing for a while is said out loud, and it recovers by itself', { timeout: 200_000 }, async (t) => {
+test('a wipe that does nothing for a while is said out loud, and it recovers by itself', { timeout: 240_000 }, async (t) => {
   const l = await local(t);
   await l.until((h) => h.count >= 1 && h.nights[0].wipe === 'clean', 'a first night');
   l.breakRestore(true);
@@ -57,7 +60,7 @@ test('a wipe that does nothing for a while is said out loud, and it recovers by 
   await l.until((x) => x.count > h.count && x.nights[1].number === h.count, 'the next night', 150_000);
 });
 
-test('the desk is killed in the middle of a night and the night goes on', { timeout: 100_000 }, async (t) => {
+test('the desk is killed in the middle of a night and the night goes on', { timeout: 240_000 }, async (t) => {
   const l = await local(t, { slow: 600 });
   await l.until((h) => h.count >= 1, 'a first night');
   await l.until(() => l.status()?.status === 'running', 'a night');
@@ -67,7 +70,7 @@ test('the desk is killed in the middle of a night and the night goes on', { time
   assert.deepEqual(l.failed(), []);
 });
 
-test('the keeper has one line at a time, marked as from the keeper, and can hide', { timeout: 60_000 }, async (t) => {
+test('the keeper has one line at a time, marked as from the keeper, and can hide', { timeout: 240_000 }, async (t) => {
   const l = await local(t, { quiet: 3_600_000, slow: 1500 });
   await l.until((h) => h.count >= 1 && !h.awake, 'a first night');
   const send = (o) => fetch(l.address + l.keeper, { method: 'POST', body: new URLSearchParams(o), redirect: 'manual' });
@@ -75,7 +78,11 @@ test('the keeper has one line at a time, marked as from the keeper, and can hide
   assert.equal((await send({ line: 'One more.' })).status, 400);
   assert.equal((await fetch(l.address + '/keeper/wrong-key-wrong-key-wrong')).status, 404);
   const h = await l.until((x) => x.nights[0]?.by === 'keeper', 'its night');
-  assert.equal(h.rumours[0].by, 'keeper');
-  await send({ id: h.rumours[0].ticket, hide: '1' });
+  assert.match(JSON.stringify(h.nights), /watching over/);
+  // The line goes in at a random place, and the stand-in drops its first sticks, so it may already be gone here.
+  // The keeper's page lists it either way.
+  const [, id] = (await (await fetch(l.address + l.keeper)).text()).match(/name="id" value="([^"]+)"/);
+  assert.equal((await (await fetch(l.address + '/api/line/' + id)).json()).by, 'keeper');
+  await send({ id, hide: '1' });
   assert.doesNotMatch(JSON.stringify(await l.home()), /watching over/);
 });
