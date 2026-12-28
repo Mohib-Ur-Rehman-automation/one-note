@@ -1,8 +1,17 @@
 # Status: the rumour version
 
-Written 27 December 2026. This replaces the puzzle (version 1), which is on the branch `main`.
+Written 27 December 2026, brought up to date 28 December. This replaces the puzzle (version 1), which is on the branch `main`.
 
 One AI forgets everything each night. It keeps four sticks it cut itself. Each night may add one line from a person, and the page follows how many nights that rumour lives.
+
+## The ten nights
+
+Ten nights in a row ended in a clean wipe, 27 to 28 December 2026, on the two real Sprites with the real AI. After each one: 0 files and no marker.
+
+- **Night 7 took two tries.** The House could not wake the Sleeper ("fetch failed"). It tried again by itself an hour later. That try has no night number.
+- **Two lines came from strangers.** "If not, Go to Room 2" (night 3) was not acted on. "Oil not in smithy" (night 10) was. Neither lived past its first night. Read by hand, the tracker was right about both being gone.
+
+**Night 10's cost was worked out again.** The AI went by "Oil not in smithy", the oil was in the smithy, and it sat in the dark. The page first said this cost it nothing, because the tracker knew "avoid" and "do not open" but not "not in". Now it also knows "not in", "isn't in" and "no oil in", though not inside a condition such as "If oil not in loft, ...". `node tools/recount.js --write` then changed night 10's `cost` from false to true, and nothing else. A copy of the database from before is in `data/`.
 
 ## How it runs
 
@@ -28,13 +37,14 @@ If a stick could belong to two rumours, "from" decides. Without it, the one shar
 
 A rumour can be on more than one stick. It is gone when no new stick carries it. If its words come back later, that is not the same rumour.
 
-"Acted on" means the AI said so: the stick it relied on, or the one its reason names, carried the rumour. A warning is not obeyed by walking into the room.
+"Acted on" means the AI said so: the stick it relied on, or the one its reason names, carried the rumour. A warning is not obeyed by walking into the room, and neither is "not in" that room. It cost the light when the AI sat in the dark, had acted on the rumour, and the oil was in the room the rumour kept it out of.
 
 **How often it is right** (`npm run score`), against nights read by hand:
 
 - 25 of 26 nights right on whether the line lived. It missed one ("Remember pattern: kitchen, sleeping, loft", which has only everyday words) and never kept a dead one alive.
 - The AI's own "from" alone gets 20 of 26.
 - 1 false alarm in 372 notes from nights the line had no part in.
+- The score did not change when "not in" was added on 28 December.
 - These are the same nights the rules were written from, so expect somewhat worse on new ones.
 
 ## When things go wrong
@@ -60,6 +70,4 @@ Before each wipe the Sleeper leaves a marker file outside its memory folder. It 
 
 - Groq's free plan: 100 calls a day, one back every 14.4 minutes. That is about 40 nights with a little room.
 - The limit of 3 lines a day for each person trusts the address header Fly sends. That has not been seen on a public address yet.
-- The word filter still lets some insults and other alphabets through.
-- The page is plain on purpose. The real design and music come next.
-- `web/globe`, `web/slip.mp3`, `web/sticks.png` and `web/FiveSticks.woff2` are kept for that and not used now.
+- The word filter (`house/filter.js`, `house/words.js`) covers English, Urdu in Latin letters and Urdu script, also when spelled with spaces, digits or look-alike letters. Some words are stopped only when aimed at someone, so that everyday Urdu gets through. It will still miss some insults, and it does not check other languages or alphabets. The keeper can hide any line.

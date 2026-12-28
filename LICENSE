@@ -1,0 +1,38 @@
+One Note
+Copyright (c) 2026 Mohib Ur Rehman. All rights reserved.
+
+No permission is given to copy, change, publish, share, sell or reuse any part
+of this work without written permission from the copyright holder.
+
+The software is provided "as is", without warranty of any kind. The copyright
+holder is not liable for any claim or damage that comes from its use.
+
+
+Work by others
+--------------
+
+The notice above does not cover the items below. Each keeps its own licence.
+
+1. Font: web/note-mono.woff2 ("Note Mono")
+   A cut-down and renamed version of Monaspace Krypton.
+   Copyright (c) 2023 GitHub, https://github.com/githubnext/monaspace
+   Licence: SIL Open Font License 1.1. The full text is in
+   web/Note-Mono-LICENSE.txt and has to stay with the font.
+
+2. Sound samples inside the files in web/audio/
+   - Versilian Community Sample Library (VCSL), Versilian Studios
+     https://github.com/sgossner/VCSL
+   - VSCO 2 Community Edition, Versilian Studios
+     https://versilian-studios.com/vsco-community/
+   Licence of both: CC0 1.0 Universal
+   https://creativecommons.org/publicdomain/zero/1.0/
+   The melody, the arrangement, the snow sound and the room echo were made for
+   One Note and are covered by the notice at the top.
+
+3. Code: the npm package "obscenity", installed by npm and not part of this
+   repository
+   Copyright (c) 2025 Joseph Liu
+   Licence: MIT
+
+The font web/FiveSticks.woff2 and the pictures in web/ were made for One Note
+and are covered by the notice at the top.
