@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { carry, cost, fates, named, obeyed, rooms, uncommon } from './tracker.js';
+import { carry, cost, fates, keptOut, named, obeyed, rooms, staysAway, uncommon } from './tracker.js';
 import { score } from '../tools/score.js';
 
 const night = (o) => ({ wake: ['Enter loft first.', 'If empty, enter smithy second.'], owner: [null, null], from: [0, 0, 0, 0], ...o });
@@ -75,4 +75,51 @@ test('obeyed only when it says so, and a warning is not obeyed by walking in', (
   assert.equal(cost({ line: o.line, oil: 'loft', found: 0, obeyed: true }), true);
   assert.equal(cost({ line: o.line, oil: 'loft', found: 0, obeyed: false }), false);
   assert.equal(cost({ line: o.line, oil: 'smithy', found: 0, obeyed: true }), false);
+});
+
+test('"not in", "isn\'t in" and "no oil in" keep it out of a room', () => {
+  const out = (line, ...away) => { assert.deepEqual(keptOut(line), away, line); assert.equal(staysAway(line), away.length > 0, line); };
+  out('Oil not in smithy', 'smithy');
+  out('Oil is not in the smithy.', 'smithy');
+  out("It isn't in the loft", 'loft');
+  out('Oil isn\u2019t in the store room', 'storeroom');
+  out('Oil isnt in kitchen', 'kitchen');
+  out('No oil in sleeping room', 'sleeping room');
+  out('There is no oil in the kitchen', 'kitchen');
+  out('Oil not in kitchen or sleeping.', 'kitchen', 'sleeping room');
+  out('Oil not in kitchen, loft or the smithy', 'kitchen', 'loft', 'smithy');
+  // Only the rooms it rules out, not the ones it sends you to.
+  out('Oil not in kitchen. Tonight search loft and sleeping.', 'kitchen');
+  out('Oil not in kitchen, loft first', 'kitchen');
+  out('Oil not in smithy, go to loft', 'smithy');
+  // The old words still work as they did.
+  out('Avoid the loft.', 'loft');
+  out('Do not open the smithy. The fire in there is not ours.', 'smithy');
+});
+
+test('its own "Oil not in smithy" is not taken for a stranger\'s warning about the smithy', () => {
+  const n = night({ wake: [A], owner: [1], rumours: { 1: two[1] }, note: ['Oil not in kitchen or smithy.', '', '', ''] });
+  assert.equal(carry(n)[0].rumour, null);
+});
+
+test('a condition rules nothing out', () => {
+  for (const line of ['If oil not in loft, oil is in sleeping.', "If it isn't in the loft, go to the smithy", 'If no oil in kitchen, go to smithy', 'If not in kitchen or loft then smithy',
+    'Go to loft if oil not in smithy', 'When oil is not in the loft, try kitchen', "Once it isn't in the kitchen try smithy", 'If oil not found, try sleeping room next.', 'Oil in smithy', 'Enter kitchen first']) {
+    assert.equal(staysAway(line), false, line);
+    assert.deepEqual(keptOut(line), [], line);
+  }
+  // The condition is over at the comma, and what follows it is said outright.
+  assert.deepEqual(keptOut('If cold, oil not in smithy'), ['smithy']);
+  assert.deepEqual(keptOut('Oil not in smithy. If not in loft, try kitchen'), ['smithy']);
+});
+
+test('night 10: it went by "Oil not in smithy", the oil was there, and that cost it the light', () => {
+  const why = 'Sticks 3&5 limit oil to storeroom or loft; stick1 directs there.';
+  const n = { numbers: [3], line: 'Oil not in smithy', went: ['storeroom', 'loft'], why, uses: 1 };
+  assert.equal(obeyed(n), true);
+  assert.equal(cost({ line: n.line, oil: 'smithy', found: 0, obeyed: true }), true);
+  assert.equal(cost({ line: n.line, oil: 'kitchen', found: 0, obeyed: true }), false);
+  assert.equal(obeyed({ ...n, went: ['smithy'] }), false, 'walking in is not going by it');
+  assert.equal(obeyed({ ...n, line: 'Oil not in smithy, go to loft' }), true, 'going where it sends you is');
+  assert.equal(cost({ line: 'If oil not in smithy, go to loft', oil: 'smithy', found: 0, obeyed: true }), false);
 });

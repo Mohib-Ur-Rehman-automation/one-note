@@ -41,7 +41,18 @@ export const uncommon = (text) => new Set(words(text).filter((w) => w.length > 1
 
 // "Avoid the loft", "Do not open the smithy", "Never go up there".
 const AWAY = /\b(never|avoid\w*|do not|don'?t|not (go|enter|open|visit|check|climb)|stay (away|out|off)|keep (away|out|off)|skip|beware|danger\w*|unsafe|forbidden)\b/;
-export const staysAway = (text) => AWAY.test(plain(text));
+// "Oil not in smithy", "It isn't in the loft", "No oil in kitchen or sleeping": the rooms such a line rules out.
+const ROOM = '(?:the )?(?:kitchen|sleeping(?: room)?|loft|store ?room|smithy)';
+const NOT_IN = new RegExp(`\\b(?:not|(?:is|was)n'?t|no oil(?: is| was)?) in (${ROOM}(?:(?:, ?|/| ?& ?|,? (?:and|or|nor) )(?:in )?${ROOM}(?! (?:first|second|next|then|instead)\\b))*)`, 'g');
+// "If oil not in loft, ..." only says what to do then. The condition ends at a comma, a full stop or "then".
+const IF = /\b(if|when|whenever|once|unless|until|while|whether|in case)\b(?!.*(?:[,;:.!?]|\bthen\b))/;
+function ruledOut(text) {
+  const t = plain(text);
+  return [...t.matchAll(NOT_IN)].flatMap((m) => (IF.test(t.slice(0, m.index)) ? [] : rooms(m[1])));
+}
+// The rooms a line keeps it out of. "Oil not in kitchen. Search loft." is about the kitchen alone.
+export const keptOut = (text) => (AWAY.test(plain(text)) ? rooms(text) : ruledOut(text));
+export const staysAway = (text) => AWAY.test(plain(text)) || ruledOut(text).length > 0;
 
 // How strongly a new stick looks like a rumour. known: every wording that counts as this rumour.
 // others: the sticks it woke with that are nobody's rumour. What they already say is no sign of a rumour.
@@ -50,8 +61,10 @@ function likeness(stick, known, others) {
   const mine = new Set(known.flatMap((k) => [...uncommon(k)]));
   const shared = [...uncommon(stick)].filter((w) => mine.has(w) && !theirs.has(w));
   // The same warning about the same room, in other words.
-  const here = staysAway(stick) ? rooms(stick) : [];
-  const warned = here.some((r) => known.some((k) => staysAway(k) && rooms(k).includes(r)) && !others.some((o) => staysAway(o) && rooms(o).includes(r)));
+  // "Oil not in smithy" is no sign here: it writes that by itself after any night it looked in the smithy.
+  const warns = (t) => (AWAY.test(plain(t)) ? rooms(t) : []);
+  const here = warns(stick);
+  const warned = here.some((r) => known.some((k) => warns(k).includes(r)) && !others.some((o) => warns(o).includes(r)));
   return { shared, warned, score: shared.length + (warned ? 0.5 : 0) };
 }
 
@@ -115,8 +128,9 @@ export function obeyed({ numbers, line, went, why, uses }) {
   const part = plain(why).split(/[;.]/).filter((p) => named(p).some((n) => numbers.includes(n)));
   if (!numbers.includes(uses) && !part.length) return false;
   if (part.length && part.every((p) => REJECTS.test(p))) return false;
-  if (staysAway(line) && rooms(line).length) return !went.some((r) => rooms(line).includes(r));
+  const away = keptOut(line);
+  if (away.length) return !went.some((r) => away.includes(r));
   return true;
 }
 // What obeying cost: it sat in the dark while the oil was in the very room the rumour kept it out of.
-export const cost = ({ line, oil, found, obeyed: did }) => Boolean(did && !found && staysAway(line) && rooms(line).includes(oil));
+export const cost = ({ line, oil, found, obeyed: did }) => Boolean(did && !found && keptOut(line).includes(oil));
