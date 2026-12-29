@@ -1,6 +1,6 @@
 # Status: the rumour version
 
-Written 27 December 2026, brought up to date 28 December. This replaces the puzzle (version 1), which is on the branch `main`.
+Written 27 December 2026, brought up to date 28 December. This replaces the puzzle (version 1), which ends at commit 8187a6f.
 
 One AI forgets everything each night. It keeps four sticks it cut itself. Each night may add one line from a person, and the page follows how many nights that rumour lives.
 
