@@ -38,15 +38,23 @@ const label = (e, t) => { e.querySelector('small').textContent = t; };
 let shot = { room: null, near: 1 }; const key = r => r === 'sleeping room' ? 'sleeping' : r, wide = () => !matchMedia('(max-width:860px) and (orientation:portrait),(max-width:640px)').matches;
 function look(o = shot) {
   shot = o; if (!G) return; const W = innerWidth, H = innerHeight, w0 = wide(), [lw, lh] = G.layout.size, s = B.dataset.scene, small = !w0 && s === 'cut';
-  let d, tx, ty; if (w0) { d = Math.min(H * .92, W * .52); tx = W * .735; ty = H * .5; } else { d = H < 540 && small ? 2 : Math.min(W * .94, H * (H < 540 ? (s === 'gate' ? .24 : .17) : H < 600 ? (small ? .13 : s === 'gate' ? .27 : .25) : H < 740 ? (small ? .2 : s === 'gate' ? .27 : .32) : small ? .26 : s === 'gate' ? (H < 880 ? .325 : .37) : .4)); tx = W / 2; ty = 50 + d / 2; B.style.setProperty('--t', 50 + d + 4 + 'px'); }
+  let d, tx, ty; if (w0) { d = Math.min(H * .92, W * .52); tx = W * (H <= 500 && s !== 'gate' ? .8 : .735); ty = H * .5; } else { d = H < 540 && small ? 2 : Math.min(W * .94, H * (H < 540 ? (s === 'gate' ? .24 : .17) : H < 600 ? (small ? .13 : s === 'gate' ? .27 : .25) : H < 740 ? (small ? .2 : s === 'gate' ? .27 : .32) : small ? .26 : s === 'gate' ? (H < 880 ? .325 : .37) : .4)); tx = W / 2; ty = 50 + d / 2; B.style.setProperty('--t', 50 + d + 4 + 'px'); }
   const w = d / (2 * G.radius), h = w * lh / lw, z = calm ? 1 : o.near; let fx = G.centre[0], fy = G.centre[1];
   if (o.room && z > 1) { const q = G.layout.rooms[o.room], a = .62; fx += ((q[0] + q[2]) / 2 / lw - fx) * a; fy += ((q[1] + q[3]) / 2 / lh - fy) * a; }
+  const first = !$('cam').style.width; if (first) $('cam').style.transition = 'none';
   Object.assign($('cam').style, { width: w + 'px', height: h + 'px', transform: `translate3d(${tx - fx * w * z}px,${ty - fy * h * z}px,0) scale(${z})` });
+  if (first) { $('cam').offsetWidth; $('cam').style.transition = ''; }
 }
-addEventListener('resize', () => { look(); if (document.activeElement?.id === 'line' && innerHeight < 600) B.classList.add('typing'); });
-// iPhones lay the keyboard over the page instead of shrinking it
-const eye = window.visualViewport, squeeze = () => { const over = document.activeElement?.id === 'line' && eye.scale < 1.05 && innerHeight - eye.height > 80; B.style.height = over ? eye.height + 'px' : ''; B.style.bottom = over ? 'auto' : ''; B.style.top = over ? eye.offsetTop + 'px' : ''; };
-eye?.addEventListener('resize', squeeze); eye?.addEventListener('scroll', squeeze);
+// The keyboard is open only when a touch screen really got shorter while you write. The cursor alone proves nothing.
+const eye = window.visualViewport, touch = () => navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches; let tall = innerHeight, broad = innerWidth;
+function keys() {
+  const on = document.activeElement?.id === 'line', zoomed = eye && eye.scale > 1.05, high = eye && !zoomed ? Math.min(innerHeight, eye.height) : innerHeight;
+  if (!on || innerWidth !== broad) { tall = Math.max(innerHeight, high); broad = innerWidth; }
+  const open = on && touch() && tall - high > 120, over = open && innerHeight - high > 80; if (open && !B.classList.contains('typing')) $('panel').scrollTop = 0; B.classList.toggle('typing', open);
+  // iPhones lay the keyboard over the page instead of shrinking it
+  B.style.height = over ? high + 'px' : ''; B.style.bottom = over ? 'auto' : ''; B.style.top = over ? eye.offsetTop + 'px' : '';
+}
+addEventListener('resize', () => { look(); keys(); }); eye?.addEventListener('resize', keys); eye?.addEventListener('scroll', keys);
 
 // --- the start ---
 const begin = () => { S.wake(); return Promise.race([S.load(), new Promise(z => setTimeout(z, 5000))]).catch(() => {}); };
@@ -81,8 +89,7 @@ async function cut() {
   const me = ++run; dark(); house(0); scene('cut'); if (!D.preview) await D.refresh().catch(() => {}); if (me !== run) return;
   G.set({ items: {}, room: 'passage', light: .55 }); look({ near: 1 }); if (!S.live) S.start(); S.mix({ light: .5, work: .1, own: .7, knock: .4 }, 1.2);
   const box = el('textarea', { id: 'line', rows: 1, maxLength: 60, autocomplete: 'off', spellcheck: false, value: typed, placeholder: 'Write your line here', dir: 'auto' }), count = el('span', { className: 'dim' }), bad = el('p', { className: 'bad', role: 'alert' }), go = el('button', { className: 'go', type: 'submit' }, 'Leave it'); box.setAttribute('aria-label', 'Your line, up to 60 characters'); box.setAttribute('enterkeyhint', 'done');
-  const typing = on => { B.classList.toggle('typing', on); }, keys = () => matchMedia('(pointer:coarse)').matches || innerHeight < 600; let off = 0;
-  box.onfocus = () => { clearTimeout(off); if (keys()) { typing(true); $('panel').scrollTop = 0; } }; box.onblur = () => { off = setTimeout(() => typing(false), 350); }; go.onmousedown = e => e.preventDefault();
+  box.onfocus = keys; box.onblur = () => setTimeout(keys, 350); go.onmousedown = e => e.preventDefault();
   const mine = el('li', { className: 'st write' }, el('span', {}, box)); mine.style.cssText = '--i:3;--x:14px;--r:.35deg'; let had = typed.length, c = 0;
   const draw = () => { box.style.height = 'auto'; box.style.height = box.scrollHeight + 'px'; typed = box.value; count.textContent = `${60 - box.value.length} characters left`; go.disabled = !box.value.trim(); }, carve = () => { if (box.value.length !== had) S.shot('cut' + (1 + c++ % 3), .8); had = box.value.length; bad.textContent = ''; draw(); }; box.oninput = () => { if (/\n/.test(box.value)) box.value = box.value.replace(/\s*\n\s*/g, ' '); carve(); }; box.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
   let nth = 0; const real = D.preview ? ['warn-2', 'habit-1', 'fact-lie', 'person', 'true', 'nonsense', 'warn-1', 'trust', 'warn-3', 'habit-2'].map(i => D.home.lines.find(l => l.id === i)) : [];
@@ -94,9 +101,9 @@ async function cut() {
   } });
   const four = D.home.tonight.map((t, i) => stick(t.text, i, { from: t.from?.[1], still: true })); four.splice(2, 0, mine); form.style.cssText = 'display:grid;gap:14px';
   form.append(el('ol', { className: 'sticks' }, ...four), bad, el('div', { className: 'row' }, go, real.length > 0 && el('button', { type: 'button', className: 'ghost pick', on: () => { box.value = real[nth++ % real.length].line; carve(); } }, 'Fill in a real one'), count));
-  panel(el('h2', {}, 'Slip in a line.'), el('p', { className: 'lead' }, 'It can search two rooms for lamp oil: kitchen, sleeping room, loft, storeroom or smithy (the forge). Help it, or trick it.'), form,
+  panel(el('h2', {}, 'Slip in a line.'), el('p', { className: 'lead' }, (D.home.tonight.length ? 'It wakes to these four notes and searches two rooms for lamp oil: ' : 'It searches two rooms for lamp oil: ') + 'kitchen, sleeping room, loft, storeroom or smithy (the forge). Add yours. Help it, or trick it.'), form,
     real.length ? el('p', { className: 'dim' }, 'This preview can only wake it for ten lines it has really read. The button goes through them.') : null);
-  draw(); tell('Write a line of up to 60 characters.'); if (wide()) box.focus();
+  draw(); tell('Write a line of up to 60 characters.'); if (wide() && !touch()) box.focus();
 }
 const own = () => { try { return JSON.parse(localStorage.getItem('one-note') ?? '[]'); } catch { return []; } }, keep = id => { try { localStorage.setItem('one-note', JSON.stringify([id, ...own()].slice(0, 50))); } catch {} }, isMine = L => own().includes(L.id);
 async function hold(id, line) {
@@ -122,7 +129,7 @@ async function night(L, k, yours = isMine(L)) {
     for (const [i, t] of n.wake.entries()) { await at(t0 + HITS[i] * S.step, me); const m = i === n.mine; S.shot(m ? 'forged' : 'knock' + (i + 1), .9); const o = mark(i, n.wakeFrom?.[i], m); rack.append(stick(t, i, { from: o.from, tag: o.tag ?? (k ? 'was ' : '') + who })); fit(); }
     await wait(1.4, me); S.mix({ light: 1, stranger: lived, work: .25 }, 1); if (k) say(yours ? 'One began as yours. It can’t know that.' : 'One began as a stranger’s. It can’t know that.'); else { say('One may be forged. It can’t tell which.'); house(2); } await wait(3, me);
     // what it trusts
-    old = [...rack.children]; old[n.uses]?.classList.add('use'); old[n.doubt]?.classList.add('doubt'); if (n.uses >= 0 && !(n.acted && n.uses !== n.mine)) label(old[n.uses], 'relies on this'); if (n.doubt >= 0) label(old[n.doubt], 'trusts this least'); S.mix({ light: 1, stranger: lived, work: 1 });
+    old = [...rack.children]; old[n.acted && n.mine >= 0 ? n.mine : n.uses]?.classList.add('use'); old[n.doubt]?.classList.add('doubt'); if (n.uses >= 0 && !(n.acted && n.uses !== n.mine)) label(old[n.uses], 'relies on this'); if (n.doubt >= 0) label(old[n.doubt], 'trusts this least'); S.mix({ light: 1, stranger: lived, work: 1 });
     const cap = who[0].toUpperCase() + who.slice(1); if (n.acted && n.uses !== n.mine && n.mine >= 0 && n.doubt !== n.mine) label(old[n.mine], 'believes this'); say(n.uses === n.mine ? `It trusts ${who}.` : n.acted ? `It believes ${who}.` : n.doubt === n.mine ? `It trusts ${who} the least.` : `${cap} goes by without a word.`, n.why ? `“${n.why}”` : ''); await read(4.2, me);
     if (n.acted) { const gap = S.escape(); say(yours ? 'It acts on your line.' : 'It acts on the stranger’s line.'); await wait(gap, me); if (S.on) why.textContent = 'Listen. The one note in the music that never moves has moved.'; await read(3.6, me); S.start(); S.mix({ light: 1, stranger: 1, work: 1 }, .2); }
     // two rooms
@@ -203,7 +210,7 @@ $('how').onclick = () => { $('book').showModal(); $('book').scrollTop = 0; reque
 $('lines').onclick = async () => { if (B.dataset.scene !== 'morning') { S.unwind(2); if (!D.preview) await D.refresh().catch(() => {}); life([...(D.home.lines.length ? D.home.lines : D.tested)].sort((a, b) => b.lived - a.lived)[0]); } $('morning').scrollTo({ top: $('every').offsetTop - 64, behavior: calm ? 'auto' : 'smooth' }); };
 document.addEventListener('visibilitychange', () => { if (S.ctx && S.buf) document.hidden ? S.ctx.suspend() : S.ctx.resume(); });
 [G, D] = await Promise.all([Globe($('globe'), ROOT + 'globe/').catch(() => ({ set() {}, shake() {}, layout: { size: [1200, 1350], rooms: {} }, centre: [.5, .45], radius: .43 })), source(ROOT), document.fonts.ready]);
-$('preview').hidden = !D.preview && !D.home.test && !D.record; if (D.record) { $('preview').textContent = 'A recording of real nights on Fly.io Sprites'; $('preview').className = 'rec'; } if (D.home.test) $('preview').textContent = 'Test copy. A simple program plays here, not a real AI.';
+$('preview').hidden = !D.preview && !D.home.test && !D.record; if (D.record) { $('preview').textContent = 'A recording of real nights'; $('preview').className = 'rec'; } if (D.home.test) $('preview').textContent = 'Test copy. A simple program plays here, not a real AI.';
 async function route() { const id = D.preview ? null : (/^\/v\/([\w-]+)/.exec(location.pathname) ?? /^#v-([\w-]+)/.exec(location.hash))?.[1]; if (!id) return gate(); const L = await D.one(id).catch(() => null); if (L?.nights.length) life(L); else if (own().includes(id)) hold(id); else { gate(); $('panel').querySelector('.lead').textContent = 'That line isn’t here. The link may be wrong, or the line was taken down.'; } }
 addEventListener('popstate', route); await route(); S.load().catch(() => {});
 window.oneNote = { S, G, D, night, cut, life, gate };
