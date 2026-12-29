@@ -11,17 +11,16 @@
 <body data-scene="load">
 <div id="cam"><canvas id="globe" role="img" aria-label="A dark snow globe with a turf house cut open: six rooms, and a glowing lantern doll"></canvas></div>
 <header id="top"><button id="home" type="button" aria-label="One Note, back to the start">One Note</button><nav><button id="lines" type="button">Every line</button><button id="how" type="button">How it works</button><button id="sound" type="button" aria-pressed="true">Sound on</button></nav></header>
-<main id="panel" tabindex="-1"></main>
+<main id="panel" tabindex="-1"><h1>One Note</h1><p class="lead">It is waking up.</p></main>
 <p id="house" aria-hidden="true"></p>
 <footer id="foot"><span id="preview" hidden>Preview, with real nights from the test</span><button id="skip" type="button">Skip to morning</button></footer>
 <article id="morning" tabindex="-1" hidden></article>
 <canvas id="snow" aria-hidden="true"></canvas>
 <p id="live" class="sr" role="status"></p>
-<dialog id="book" aria-labelledby="book-title"><h2 id="book-title">How it works</h2>
+<dialog id="book" aria-labelledby="book-title"><button id="shut" type="button">Close</button><h2 id="book-title">How it works</h2>
 <p>The agent lives alone on its own small computer. It wakes with no memory and reads four short notes it cut the night before. A stranger may have added a fifth. It is told that can happen, but never which one it is.</p>
 <p>It says which note it relies on and which it trusts least. Then it searches two of five rooms for lamp oil. If it finds some, it has light until morning. If not, it sits in the dark.</p>
 <p>Before it forgets, it cuts four new notes. Nobody tells it what to write. Then its computer is set back to a clean copy of itself, and only those four notes are left.</p>
 <p>A stranger’s words are <span class="y">dark teal</span> so you can follow them. A word stays teal while it is one the stranger wrote. The agent never sees the colour.</p>
-<p>The music follows the same rule. One hand belongs to the agent. The other plays only while a stranger’s line is in its notes, and gets louder each night the line lives.</p>
-<button id="shut" type="button">Close</button></dialog>
+<p>The music follows the same rule. One hand belongs to the agent. The other plays only while a stranger’s line is in its notes, and gets louder each night the line lives.</p></dialog>
 <script type="module" src="/app.js"></script></body></html>
