@@ -190,7 +190,7 @@ const every = (all, L) => el('section', { className: 'all', id: 'every' }, el('h
 // --- the frame ---
 const mute = off => { S.mute(off); $('sound').textContent = off ? 'Sound off' : 'Sound on'; $('sound').setAttribute('aria-pressed', !off); };
 $('sound').onclick = () => { S.wake(); S.load().catch(() => {}); mute(S.on); }; $('home').onclick = () => { if (!D.preview) history.pushState(null, '', BASE); gate(); };
-$('how').onclick = () => $('book').showModal(); $('shut').onclick = () => $('book').close(); $('book').onclick = e => { if (e.target === $('book')) $('book').close(); };
+$('how').onclick = () => { $('book').showModal(); $('book').scrollTop = 0; }; $('shut').onclick = () => $('book').close(); $('book').onclick = e => { if (e.target === $('book')) $('book').close(); };
 $('lines').onclick = async () => { if (B.dataset.scene !== 'morning') { S.unwind(2); if (!D.preview) await D.refresh().catch(() => {}); life([...(D.home.lines.length ? D.home.lines : D.tested)].sort((a, b) => b.lived - a.lived)[0]); } $('every').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); };
 document.addEventListener('visibilitychange', () => { if (S.ctx && S.buf) document.hidden ? S.ctx.suspend() : S.ctx.resume(); });
 [G, D] = await Promise.all([Globe($('globe'), ROOT + 'globe/').catch(() => ({ set() {}, shake() {}, layout: { size: [1200, 1350], rooms: {} }, centre: [.5, .45], radius: .43 })), source(ROOT), document.fonts.ready]);
