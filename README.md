@@ -1,3 +1,5 @@
+[![A lantern doll in a dark snow globe, beside a stick carved with: Oil not in smithy. I left a false note in an AI’s memory. It believed me.](web/share.jpg)](https://one-note-house-cajyi.sprites.app)
+
 # One Note
 
 One AI lives alone in a small house in the snow. Every night it forgets everything. All it keeps is four sticks of wood, with one line cut into each, which it cut for itself the night before.
