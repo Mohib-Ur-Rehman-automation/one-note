@@ -8,6 +8,8 @@ You can cut a fifth. It is put among the other four, and the AI is told only tha
 
 The forgetting is real. The AI's side runs on its own computer, and after each night that computer's disk is put back to a saved, empty state.
 
+**See it:** the live site is https://one-note-house-cajyi.sprites.app. If it is asleep, https://mohib-ur-rehman-automation.github.io/one-note/ is a recording of its real nights, made with `tools/record.js`. You can watch every night there, but not leave a line.
+
 ## How a night works
 
 1. The AI wakes with its four sticks, and yours if you left one. It knows nothing else.

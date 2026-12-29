@@ -1,4 +1,5 @@
 // Where nights come from. Live: the House's API (API.md), turned into the shape below. Preview: the 22 real test nights in nights.json.
+// Recording: one saved answer from /api/home, in record.json (tools/record.js makes it). Nothing can be sent.
 //
 // Line   { id, line, by, nights: [Night], lived, alive, share }   share: it has its own link, /v/<id>
 // Night  { night, wake: [notes it woke with], mine: place of this line in wake, or -1,
@@ -31,7 +32,12 @@ function whole(t, id, home) {
 }
 
 export async function source(root) {
-  const tested = await json(root + 'nights.json'), home = /claude/.test(location.host) ? null : await json('/api/home').then(read).catch(() => null);
+  const tested = await json(root + 'nights.json');
+  if (document.querySelector('meta[name="one-note"][content="recording"]')) {
+    const h = await json(root + 'record.json'), home = read({ ...h, awake: false, sleepsFor: 0 }), when = h.nights.map(n => n.at);
+    return { preview: false, record: { from: Math.min(...when), to: Math.max(...when) }, tested, home, async refresh() { return home; }, async one(id) { return home.lines.find(l => l.id === id) ?? null; } };
+  }
+  const home = /claude/.test(location.host) ? null : await json('/api/home').then(read).catch(() => null);
   if (!home) return { preview: true, tested, home: { tonight: tested[0].nights[0].wake.filter((_, i) => i !== tested[0].nights[0].mine).map(text => ({ text, from: null })), waiting: 0, open: true, lines: tested }, async one(id) { return tested.find(l => l.id === id) ?? null; } };
   return {
     preview: false, tested, home,
