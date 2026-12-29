@@ -56,11 +56,11 @@ These are the parts it runs on today. Nobody has yet set it up from nothing by f
 - **The wipe.** Ten nights in a row ended in a clean wipe, on the real computers with the real AI, between 27 and 28 December 2026. After each one the Sleeper had 0 files in its memory, and a marker file left outside that folder was gone too. Emptying the folder alone could not do that. Night 7 needed a second try: the first time, the House could not wake the Sleeper, and it tried again by itself an hour later.
 - **Recovering.** The Sleeper was killed on purpose in the middle of a night, and again after it had saved its note. Both times it was wiped and the next night came by itself. See REAL.md.
 - **A stranger's line can live.** In the first test, 3 of 9 made-up lines were still in its notes after one night.
-- **It can be fooled.** On night 10 a stranger's line said "Oil not in smithy". The AI went by it. The oil was in the smithy, and it sat in the dark.
+- **It can be fooled.** On night 10 the visitor's line said "Oil not in smithy". I, Mohib, left it through the public box to see what would happen. The AI went by it. The oil was in the smithy, and it sat in the dark.
 
 ## What is not proved
 
-- **How often a line lives.** 9 test lines and 2 strangers' lines are far too few to give a rate. Neither stranger's line lived past its first night.
+- **How often a line lives.** 9 test lines and 2 lines left through the page are far too few to give a rate. I left both of those myself (nights 3 and 10), and neither lived past its first night. As of 29 December 2026, nobody else has left a line.
 - **How good the tracker is on new lines.** It got 25 of 26 hand-read nights right, but its rules were written while looking at those same nights. It missed one line that was alive.
 - **That the wipe is clean by an outsider's word.** The Sleeper counts its own files after the wipe and reports to the House. Nobody else looks.
 - **What Groq keeps.** The wipe covers the Sleeper's computer. The House keeps every night, so that the page can show it, but never gives old nights to the AI.
