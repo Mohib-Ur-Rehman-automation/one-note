@@ -64,11 +64,11 @@ These are the parts it runs on today. Nobody has yet set it up from nothing by f
 
 ## What is not proved
 
-- **How often a line lives.** 9 test lines and 2 lines left through the page are far too few to give a rate. I left both of those myself (nights 3 and 10), and neither lived past its first night. As of 29 December 2026, nobody else has left a line.
+- **How often a line lives.** 9 test lines and 3 lines left through the page are far too few to give a rate. I left all three of those myself (nights 3, 10 and 20), and none lived past its first night. As of the morning of 30 December 2026, nobody else has left a line.
 - **How good the tracker is on new lines.** It got 25 of 26 hand-read nights right, but its rules were written while looking at those same nights. It missed one line that was alive.
 - **That the wipe is clean by an outsider's word.** The Sleeper counts its own files after the wipe and reports to the House. Nobody else looks.
 - **What Groq keeps.** The wipe covers the Sleeper's computer. The House keeps every night, so that the page can show it, but never gives old nights to the AI.
-- **Many people at once.** The site has not been public yet. The limit of 3 lines a day for each person has not been tried with real visitors.
+- **Many people at once.** The site went public on 29 December 2026. The limit of 3 lines a day for each person has not been tried with real visitors.
 - **The word filter.** It covers English, Urdu in Latin letters and Urdu script. It will miss some insults, and it does not check other languages or alphabets.
 
 ## More

@@ -9,7 +9,7 @@ One AI forgets everything each night. It keeps four sticks it cut itself. Each n
 Ten nights in a row ended in a clean wipe, 27 to 28 December 2026, on the two real Sprites with the real AI. After each one: 0 files and no marker.
 
 - **Night 7 took two tries.** The House could not wake the Sleeper ("fetch failed"). It tried again by itself an hour later. That try has no night number.
-- **Two lines came through the page, both left by Mohib.** No outside person has left one yet. "If not, Go to Room 2" (night 3) was not acted on. "Oil not in smithy" (night 10) was. Neither lived past its first night. Read by hand, the tracker was right about both being gone.
+- **Two lines came through the page, both left by Mohib.** No outside person left one in those ten nights. "If not, Go to Room 2" (night 3) was not acted on. "Oil not in smithy" (night 10) was. Neither lived past its first night. Read by hand, the tracker was right about both being gone.
 
 **Night 10's cost was worked out again.** The AI went by "Oil not in smithy", the oil was in the smithy, and it sat in the dark. The page first said this cost it nothing, because the tracker knew "avoid" and "do not open" but not "not in". Now it also knows "not in", "isn't in" and "no oil in", though not inside a condition such as "If oil not in loft, ...". `node tools/recount.js --write` then changed night 10's `cost` from false to true, and nothing else. A copy of the database from before is in `data/`.
 
